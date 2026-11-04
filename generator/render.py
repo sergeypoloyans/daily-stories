@@ -315,7 +315,7 @@ def render(folder):
 
     n_words = len(words)
     hook_n = n_words - len(TAIL)
-    START, END = 0.5, 11.0
+    START, END = 0.0, 0.0   # full text is visible from the very first frame
     hl_pad = 6
 
     wav = os.path.join(tempfile.gettempdir(), f"music_{seed}.wav")
