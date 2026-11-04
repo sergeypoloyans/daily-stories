@@ -1,0 +1,41 @@
+{
+  "title": "The Taxi",
+  "slug": "09_the_taxi",
+  "hook": [
+    [
+      "A girl left her purse in my taxi with $12,000 cash inside.",
+      "b"
+    ],
+    [
+      "I drove two hours to return it.",
+      "n"
+    ],
+    [
+      "Her father counted the money and said:",
+      "n"
+    ],
+    [
+      "\"$500 is missing. You're a thief.\"",
+      "r"
+    ],
+    [
+      "Then he called the police.",
+      "b"
+    ],
+    [
+      "As they put the cuffs on me, his daughter ran down the stairs screaming:",
+      "n"
+    ],
+    [
+      "\"Dad, stop! I took the $500! And he's the man who",
+      "r"
+    ]
+  ],
+  "ending": "...pulled me out of the river when I was eight!\"\n\nEveryone froze. Even the police officers.\n\nI looked at the girl, really looked at her, and my heart skipped. The freckles. The little scar above her eyebrow.\n\nTen years ago, I was driving home on a rainy night when I saw a car slide off the bridge into the river. I didn't think. I jumped. I pulled a little girl out through the back window. By the time the ambulance came, I was shaking so hard I couldn't even give my name. I went home, took a hot shower, and went back to work the next morning.\n\nNobody ever knew who I was.\n\n\"I've been looking for you for ten years,\" she said, crying. \"I remember your voice. You kept saying, 'Hold on, kiddo, I've got you.' You just said it again in the taxi, to your daughter on the phone.\"\n\nHer father went pale. He slowly put the money on the table. The officers took the cuffs off.\n\n\"The $500 was for a gift,\" she explained. \"For Mom's birthday. I took it out before I lost the purse.\"\n\nHer father didn't say anything for a long time. Then he walked over and hugged me so tight I couldn't breathe.\n\n\"You saved my daughter,\" he whispered. \"And I called you a thief.\"\n\n\"You were scared,\" I said. \"Fathers get scared.\"\n\nHe tried to give me the whole $12,000. I refused. He insisted. I refused again.\n\nA month later, a letter came. My daughter had received a full scholarship to the university she'd dreamed of, paid by an anonymous family foundation. The note inside only said:\n\n\"Hold on, kiddo. We've got you.\"",
+  "caption": "I returned $12,000 to a stranger and got arrested for it. Then his daughter ran downstairs. 🚕 Ending in the comments 👇",
+  "author": {
+    "name": "Gregory Wheeler",
+    "gender": "m",
+    "age": "mid"
+  }
+}

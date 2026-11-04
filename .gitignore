@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+# videos are rendered on the GitHub runner and never committed
+posts/**/video.mp4
+posts/**/thumb.jpg
+posts/**/upload_progress.json
