@@ -11,7 +11,7 @@ from scipy.signal import fftconvolve
 
 W, H, FPS, DUR = 1080, 1920, 30, 15
 SITE = "blogig.site"
-FONT_DIR = "/usr/share/fonts/truetype/liberation/"
+FONT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts") + "/"
 F_BOLD = FONT_DIR + "LiberationSans-Bold.ttf"
 F_REG = FONT_DIR + "LiberationSans-Regular.ttf"
 
@@ -236,7 +236,7 @@ import colorsys
 FONTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
 FONT_SETS = [
     # (bold body font, regular font for the header line)
-    ("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"),
+    (os.path.join(FONTS_DIR, "LiberationSans-Bold.ttf"), os.path.join(FONTS_DIR, "LiberationSans-Regular.ttf")),
     (os.path.join(FONTS_DIR, "Inter-Bold.otf"), os.path.join(FONTS_DIR, "Inter-Regular.otf")),
     (os.path.join(FONTS_DIR, "Poppins-Bold.ttf"), os.path.join(FONTS_DIR, "Poppins-Regular.ttf")),
     (os.path.join(FONTS_DIR, "DejaVuSansCondensed-Bold.ttf"), os.path.join(FONTS_DIR, "DejaVuSansCondensed.ttf")),

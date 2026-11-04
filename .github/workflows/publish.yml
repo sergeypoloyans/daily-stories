@@ -34,10 +34,18 @@ jobs:
           cache-dependency-path: generator/requirements.txt
 
       - name: Install video tools
+        timeout-minutes: 12
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-liberation > /dev/null
           pip install -q -r generator/requirements.txt
+          # ffmpeg: try apt for 4 minutes; if Ubuntu mirrors are slow, use the static build from pip
+          if ! command -v ffmpeg >/dev/null; then
+            if ! (timeout 240 sudo apt-get update -qq && timeout 240 sudo apt-get install -y -qq --no-install-recommends ffmpeg > /dev/null); then
+              echo "apt is slow/unavailable - using imageio-ffmpeg"
+              pip install -q imageio-ffmpeg
+              sudo ln -sf "$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" /usr/local/bin/ffmpeg
+            fi
+          fi
+          ffmpeg -version | head -1
 
       - name: Render and publish pending stories
         env:
