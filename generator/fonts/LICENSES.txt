@@ -1,0 +1,4 @@
+Bundled fonts (free licenses, redistribution allowed):
+- Inter (SIL Open Font License 1.1) https://github.com/rsms/inter
+- Poppins (SIL Open Font License 1.1) https://github.com/itfoundry/Poppins
+- DejaVu Sans Condensed (Bitstream Vera / DejaVu license) https://dejavu-fonts.github.io

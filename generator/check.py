@@ -10,6 +10,7 @@ from PIL import ImageFont
 import render
 
 TERMINAL = re.compile(r'[.!?…]["”\']?$')
+ELLIPSIS = re.compile(r'(\.\.\.|…)\.*["\u201d\']?$')
 
 
 def all_authors(exclude_dir):
@@ -27,19 +28,9 @@ def all_authors(exclude_dir):
     return names
 
 
-def font_size_for(story):
-    words = render.tokens(story["hook"]) + [list(w) for w in render.TAIL]
-    CW = render.W - 108
-    TW = CW - 2 * 58
-    size = 52
-    while True:
-        font = ImageFont.truetype(render.F_BOLD, size)
-        LH = int(size * 1.36)
-        _, text_h = render.layout(words, font, TW, LH)
-        CH = 230 + text_h + 90
-        if CH <= render.H - 230 or size <= 34:
-            return size, CH <= render.H - 230
-        size -= 1
+def font_size_for(folder, story):
+    P = render.plan(folder, story)
+    return P["size"], P["fits"] and P["size"] >= 36
 
 
 def check_folder(day_dir):
@@ -77,20 +68,23 @@ def check_folder(day_dir):
             problems.append("hook style must be n, y or r")
         hook_text = " ".join(t for t, _ in s["hook"]).strip()
         hw = len(hook_text.split())
-        if not 115 <= hw <= 180:
-            problems.append(f"hook has {hw} words (need 130-165)")
-        if TERMINAL.search(hook_text):
-            problems.append("hook must end mid-sentence (no final . ! ?)")
-        if styles.count("y") < 1 or styles.count("r") < 1:
-            problems.append("hook needs at least one 'y' and one 'r' part")
+        if not 85 <= hw <= 150:
+            problems.append(f"hook has {hw} words (need 90-140)")
+        if TERMINAL.search(hook_text) and not ELLIPSIS.search(hook_text):
+            problems.append("hook must end with a cliffhanger: mid-sentence or with '...'")
+        if styles.count("r") < 2:
+            problems.append("hook needs 3-6 short 'r' (red) key phrases")
+        red_words = sum(len(t.split()) for t, st in s["hook"] if st == "r")
+        if red_words > 40:
+            problems.append(f"too much red ({red_words} words) - keep 'r' to short key phrases")
         if not s["ending"].lstrip().startswith("..."):
             problems.append("ending must start with '...'")
         ew = len(s["ending"].split())
         total = hw + ew
         if not 1000 <= total <= 1550:
             problems.append(f"full story (hook+ending) has {total} words (need 1000-1500; ending ~850-1350)")
-        size, fits = font_size_for(s)
-        if not fits or size < 38:
+        size, fits = font_size_for(d, s)
+        if not fits:
             problems.append(f"hook too long for the card (font {size}px) - shorten it")
         if problems:
             errors += 1

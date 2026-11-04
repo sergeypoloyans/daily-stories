@@ -3,7 +3,7 @@
 usage: python3 generator/render.py posts/2026-10-17
 Renders video.mp4 + thumb.jpg for every story.json below the given paths that has no video.mp4.
 """
-import glob, json, math, os, random, subprocess, sys, tempfile, zlib
+import glob, json, math, os, random, re, subprocess, sys, tempfile, zlib
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from scipy.io import wavfile
@@ -227,96 +227,411 @@ def layout(words, font, TW, LH):
     return pos, y + LH
 
 
-def background(theme, rng):
-    top, bot = np.array(theme["top"], float), np.array(theme["bot"], float)
-    g = np.linspace(0, 1, H)[:, None, None]
-    arr = (top * (1 - g) + bot * g).repeat(W, axis=1)
-    bg = Image.fromarray(arr.astype(np.uint8))
-    d = ImageDraw.Draw(bg)
-    for _ in range(14):   # soft cloud / dune shapes
-        y = rng.randint(200, H); r = rng.randint(200, 520); x = rng.randint(-200, W + 200)
-        j = rng.randint(-12, 20)
-        c = tuple(max(0, min(255, int(v + j))) for v in bg.getpixel((min(max(x, 0), W - 1), min(y, H - 1))))
-        d.ellipse([x - r * 2, y - r // 2, x + r * 2, y + r // 2], fill=c)
-    return bg.filter(ImageFilter.GaussianBlur(60))
+# ================================================================ design system (v3)
+# Every video gets its own random design: pastel colours, decorative pattern, card style,
+# font, alignment, accent colour and optional big headline. Seeded by date+slug, so the
+# same story always renders the same, but no two stories look alike.
+import colorsys
+
+FONTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
+FONT_SETS = [
+    # (bold body font, regular font for the header line)
+    ("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"),
+    (os.path.join(FONTS_DIR, "Inter-Bold.otf"), os.path.join(FONTS_DIR, "Inter-Regular.otf")),
+    (os.path.join(FONTS_DIR, "Poppins-Bold.ttf"), os.path.join(FONTS_DIR, "Poppins-Regular.ttf")),
+    (os.path.join(FONTS_DIR, "DejaVuSansCondensed-Bold.ttf"), os.path.join(FONTS_DIR, "DejaVuSansCondensed.ttf")),
+]
+REDS = [(183, 28, 28), (198, 40, 40), (163, 21, 21), (142, 27, 27), (211, 47, 47), (176, 18, 52), (156, 39, 6)]
+PATTERNS = ["leaves", "branches", "dots", "circles", "waves", "diagonal", "hearts", "stars", "flowers", "confetti", "grid", "bokeh"]
+LAYOUTS = ["notebook", "card", "open", "framed"]
 
 
-def paper(theme, w, h, rng):
-    p = Image.new("RGB", (w, h), theme["paper"])
-    noise = np.random.default_rng(rng.randint(0, 9999)).normal(0, 5, (h // 4, w // 4))
-    n = Image.fromarray(np.clip(128 + noise, 0, 255).astype(np.uint8)).resize((w, h), Image.BILINEAR)
-    p = Image.composite(Image.new("RGB", (w, h), theme["edge"]), p, n.point(lambda v: max(0, v - 120) * 6))
-    vg = Image.new("L", (w, h), 0)
-    ImageDraw.Draw(vg).rounded_rectangle([30, 30, w - 30, h - 30], 40, fill=255)
-    vg = vg.filter(ImageFilter.GaussianBlur(40))
-    return Image.composite(p, Image.new("RGB", (w, h), theme["edge"]), vg)
+def hsv(h, s, v):
+    r, g, b = colorsys.hsv_to_rgb(h % 1.0, max(0, min(1, s)), max(0, min(1, v)))
+    return (int(r * 255), int(g * 255), int(b * 255))
+
+
+def seed_for(folder, slug):
+    parts = os.path.normpath(folder).split(os.sep)
+    key = "/".join(parts[-2:]) + "|" + slug
+    return zlib.crc32(key.encode())
+
+
+def make_design(seed):
+    rng = random.Random(seed * 7919 + 17)
+    h = rng.random()
+    d = {
+        "hue": h,
+        "bg1": hsv(h, rng.uniform(0.10, 0.28), rng.uniform(0.93, 0.99)),
+        "bg2": hsv(h + rng.uniform(-0.09, 0.09), rng.uniform(0.18, 0.38), rng.uniform(0.86, 0.96)),
+        "grad": rng.choice(["v", "d", "radial"]),
+        "pattern": rng.choice(PATTERNS),
+        "pattern2": rng.random() < 0.25,
+        "layout": rng.choice(LAYOUTS),
+        "font": rng.randrange(len(FONT_SETS)),
+        "align": "center" if rng.random() < 0.3 else "left",
+        "red": rng.choice(REDS),
+        "yellow": rng.random() < 0.5,
+        "headline": rng.random() < 0.5,
+        "card": hsv(h, rng.uniform(0.02, 0.07), 1.0) if rng.random() < 0.6 else (255, 255, 255),
+        "accent": hsv(h, rng.uniform(0.35, 0.6), rng.uniform(0.55, 0.8)),
+        "meta": rng.choice(["site", "text_story", "site"]),
+    }
+    d["pat_col"] = hsv(h + rng.uniform(-0.05, 0.05), rng.uniform(0.25, 0.5), rng.uniform(0.55, 0.85))
+    d["pat_alpha"] = rng.randint(45, 95)
+    return d, rng
+
+
+# ---------------------------------------------------------------- patterns
+def _leaf(dr, cx, cy, length, width, ang, col):
+    pts = []
+    for i in range(24):
+        t = i / 23 * math.pi
+        x = math.cos(t) * length / 2
+        y = math.sin(t) * width / 2
+        pts.append((x, y))
+    for i in range(24):
+        t = math.pi + i / 23 * math.pi
+        pts.append((math.cos(t) * length / 2, math.sin(t) * width / 2 * 0.9))
+    ca, sa = math.cos(ang), math.sin(ang)
+    dr.polygon([(cx + x * ca - y * sa, cy + x * sa + y * ca) for x, y in pts], fill=col)
+
+
+def _branch(dr, x0, y0, ang, length, col, rng, leaf_scale=1.0):
+    steps = 7
+    px, py = x0, y0
+    for i in range(steps):
+        a = ang + math.sin(i * 0.7) * 0.15
+        nx, ny = px + math.cos(a) * length / steps, py + math.sin(a) * length / steps
+        dr.line([px, py, nx, ny], fill=col, width=max(3, int(8 * leaf_scale)))
+        for side in (-1, 1):
+            la = a + side * rng.uniform(0.6, 1.0)
+            L = rng.uniform(70, 120) * leaf_scale
+            _leaf(dr, nx + math.cos(la) * L / 2, ny + math.sin(la) * L / 2, L, L * 0.38, la, col)
+        px, py = nx, ny
+    _leaf(dr, px + math.cos(ang) * 40 * leaf_scale, py + math.sin(ang) * 40 * leaf_scale, 90 * leaf_scale, 34 * leaf_scale, ang, col)
+
+
+def _heart(dr, cx, cy, r, col):
+    pts = []
+    for i in range(40):
+        t = i / 40 * 2 * math.pi
+        x = 16 * math.sin(t) ** 3
+        y = -(13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t))
+        pts.append((cx + x * r / 16, cy + y * r / 16))
+    dr.polygon(pts, fill=col)
+
+
+def _star(dr, cx, cy, r, col, rot):
+    pts = []
+    for i in range(10):
+        rr = r if i % 2 == 0 else r * 0.45
+        a = rot + i * math.pi / 5 - math.pi / 2
+        pts.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr))
+    dr.polygon(pts, fill=col)
+
+
+def _flower(dr, cx, cy, r, col, center):
+    for i in range(5):
+        a = i * 2 * math.pi / 5
+        _leaf(dr, cx + math.cos(a) * r * 0.55, cy + math.sin(a) * r * 0.55, r * 1.1, r * 0.6, a, col)
+    dr.ellipse([cx - r * 0.25, cy - r * 0.25, cx + r * 0.25, cy + r * 0.25], fill=center)
+
+
+def draw_pattern(img, kind, d, rng):
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(layer)
+    col = d["pat_col"] + (d["pat_alpha"],)
+    soft = d["pat_col"] + (max(25, d["pat_alpha"] - 30),)
+    if kind == "leaves":
+        for cx, cy, a in [(-40, 80, 0.5), (W + 40, 120, 2.6), (-60, H - 200, -0.5), (W + 60, H - 160, 3.7)]:
+            for _ in range(4):
+                L = rng.uniform(160, 300)
+                aa = a + rng.uniform(-0.6, 0.6)
+                _leaf(dr, cx + math.cos(aa) * L * 0.6, cy + math.sin(aa) * L * 0.6, L, L * 0.36, aa, col)
+    elif kind == "branches":
+        _branch(dr, -20, rng.randint(0, 200), rng.uniform(0.2, 0.6), 520, col, rng)
+        _branch(dr, W + 20, rng.randint(H - 400, H - 150), rng.uniform(3.4, 3.8), 520, col, rng)
+        if rng.random() < 0.6:
+            _branch(dr, W + 20, rng.randint(40, 260), rng.uniform(2.5, 2.9), 420, soft, rng, 0.8)
+    elif kind == "dots":
+        step = rng.randint(70, 110); r = rng.randint(6, 12)
+        for y in range(0, H + step, step):
+            for x in range((y // step % 2) * step // 2, W + step, step):
+                dr.ellipse([x - r, y - r, x + r, y + r], fill=soft)
+    elif kind == "circles":
+        for _ in range(rng.randint(5, 9)):
+            r = rng.randint(120, 320); x = rng.randint(-100, W + 100); y = rng.randint(-100, H + 100)
+            dr.ellipse([x - r, y - r, x + r, y + r], outline=col, width=rng.randint(6, 14))
+    elif kind == "waves":
+        amp = rng.randint(18, 40); per = rng.randint(220, 380); gap = rng.randint(90, 150)
+        for k, y0 in enumerate(range(-50, H + 50, gap)):
+            pts = [(x, y0 + amp * math.sin((x + k * 40) / per * 2 * math.pi)) for x in range(-10, W + 20, 12)]
+            dr.line(pts, fill=soft, width=rng.randint(5, 9))
+    elif kind == "diagonal":
+        gap = rng.randint(60, 110); wdt = rng.randint(14, 30)
+        for x in range(-H, W + H, gap):
+            dr.line([x, 0, x + H, H], fill=soft, width=wdt)
+    elif kind == "hearts":
+        for _ in range(rng.randint(18, 30)):
+            _heart(dr, rng.randint(0, W), rng.randint(0, H), rng.randint(18, 46), soft)
+    elif kind == "stars":
+        for _ in range(rng.randint(22, 40)):
+            _star(dr, rng.randint(0, W), rng.randint(0, H), rng.randint(14, 36), soft, rng.random())
+    elif kind == "flowers":
+        center = hsv(d["hue"] + 0.12, 0.45, 0.95) + (d["pat_alpha"],)
+        for _ in range(rng.randint(10, 18)):
+            _flower(dr, rng.randint(0, W), rng.randint(0, H), rng.randint(40, 90), soft, center)
+    elif kind == "confetti":
+        for _ in range(rng.randint(60, 110)):
+            c = hsv(rng.random(), 0.45, 0.92) + (rng.randint(70, 140),)
+            x = rng.randint(0, W); y = rng.randint(0, H); a = rng.random() * math.pi
+            l, w2 = rng.randint(14, 30), rng.randint(5, 10)
+            ca, sa = math.cos(a), math.sin(a)
+            dr.polygon([(x + ca * l - sa * w2, y + sa * l + ca * w2), (x - ca * l - sa * w2, y - sa * l + ca * w2),
+                        (x - ca * l + sa * w2, y - sa * l - ca * w2), (x + ca * l + sa * w2, y + sa * l - ca * w2)], fill=c)
+    elif kind == "grid":
+        step = rng.randint(70, 120)
+        for x in range(0, W + step, step):
+            dr.line([x, 0, x, H], fill=soft, width=3)
+        for y in range(0, H + step, step):
+            dr.line([0, y, W, y], fill=soft, width=3)
+    elif kind == "bokeh":
+        for _ in range(rng.randint(14, 24)):
+            r = rng.randint(40, 160); x = rng.randint(-50, W + 50); y = rng.randint(-50, H + 50)
+            c = (255, 255, 255, rng.randint(50, 110)) if rng.random() < 0.6 else soft
+            dr.ellipse([x - r, y - r, x + r, y + r], fill=c)
+        layer = layer.filter(ImageFilter.GaussianBlur(14))
+    return Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")
+
+
+def make_background(d, rng):
+    c1, c2 = np.array(d["bg1"], float), np.array(d["bg2"], float)
+    yy, xx = np.mgrid[0:H, 0:W]
+    if d["grad"] == "v":
+        g = yy / H
+    elif d["grad"] == "d":
+        g = (yy / H + xx / W) / 2
+    else:
+        g = np.sqrt(((xx - W / 2) / W) ** 2 + ((yy - H / 2) / H) ** 2) * 1.4
+    g = np.clip(g, 0, 1)[..., None]
+    img = Image.fromarray((c1 * (1 - g) + c2 * g).astype(np.uint8))
+    img = draw_pattern(img, d["pattern"], d, rng)
+    if d["pattern2"]:
+        img = draw_pattern(img, rng.choice(["dots", "bokeh", "stars", "hearts"]), d, rng)
+    return img
+
+
+# ---------------------------------------------------------------- text layout
+SENT_END = re.compile(r'[.!?]["”\']?$')
+
+
+def split_headline(words, max_words=26):
+    """First sentence of the hook as a headline (only if it is short enough)."""
+    for i, (w, st) in enumerate(words[:max_words]):
+        if SENT_END.search(w):
+            return words[: i + 1], words[i + 1:]
+    return [], words
+
+
+def layout_lines(words, font, TW, LH, align, x_shift=0):
+    sp = font.getlength(" ")
+    lines, cur, x = [], [], 0
+    for w, st in words:
+        ww = font.getlength(w)
+        if cur and x + ww > TW:
+            lines.append(cur); cur, x = [], 0
+        cur.append([w, st, x, ww]); x += ww + sp
+    if cur:
+        lines.append(cur)
+    pos = []
+    for li, line in enumerate(lines):
+        width = line[-1][2] + line[-1][3]
+        off = (TW - width) / 2 if align == "center" else 0
+        for w, st, x, ww in line:
+            pos.append((x + off + x_shift, li * LH, ww))
+    return pos, len(lines) * LH
+
+
+def plan(folder, story):
+    """Choose design + font sizes. Used by render() and by check.py."""
+    seed = seed_for(folder, story["slug"])
+    d, rng = make_design(seed)
+    words = tokens(story["hook"]) + [list(w) for w in TAIL]
+    head, body = split_headline(words) if d["headline"] else ([], words)
+    if head and len(head) < 5:
+        head, body = [], words
+
+    if d["layout"] == "open":
+        CX, CW, PAD, top_pad = 30, W - 60, 46, 40
+    elif d["layout"] == "framed":
+        CX, CW, PAD, top_pad = 50, W - 100, 62, 60
+    else:
+        CX, CW, PAD, top_pad = 54, W - 108, 58, 60
+    TW = CW - 2 * PAD
+    HEADER = 200
+    bold, _ = FONT_SETS[d["font"]]
+    scale = {0: 1.0, 1: 0.97, 2: 0.92, 3: 1.06}[d["font"]]
+    size = int(54 * scale)
+    min_size = int(34 * scale)
+    max_h = H - 210
+    while True:
+        bf = ImageFont.truetype(bold, size)
+        LH = int(size * 1.34)
+        hp, hh = [], 0
+        if head:
+            hsize = int(size * 1.32)
+            hf = ImageFont.truetype(bold, hsize)
+            hp, hh = layout_lines(head, hf, TW, int(hsize * 1.18), d["align"])
+            hh += int(size * 0.5)
+        bp, bh = layout_lines(body, bf, TW, LH, d["align"])
+        CH = top_pad + HEADER + hh + bh + 80
+        if CH <= max_h or size <= min_size:
+            break
+        size -= 1
+    return {
+        "seed": seed, "design": d, "rng": rng, "head": head, "body": body,
+        "head_pos": hp, "head_h": hh, "head_size": int(size * 1.32) if head else 0,
+        "body_pos": bp, "size": size, "fits": CH <= max_h,
+        "CX": CX, "CW": CW, "PAD": PAD, "CH": CH, "HEADER": HEADER, "top_pad": top_pad, "bold": bold,
+    }
+
+
+def draw_card(base, P):
+    d = P["design"]; CX, CW, CH = P["CX"], P["CW"], P["CH"]
+    CY = max(90, (H - CH) // 2)
+    P["CY"] = CY
+    dr = ImageDraw.Draw(base)
+    lay = d["layout"]
+    if lay in ("notebook", "card", "framed"):
+        sh = Image.new("L", (W, H), 0)
+        ImageDraw.Draw(sh).rounded_rectangle([CX + 8, CY + 14, CX + CW + 8, CY + CH + 14], 34, fill=90)
+        base.paste(Image.new("RGB", (W, H), tuple(int(c * 0.5) for c in d["bg2"])), (0, 0), sh.filter(ImageFilter.GaussianBlur(18)))
+        dr = ImageDraw.Draw(base)
+        radius = 34 if lay != "framed" else 22
+        dr.rounded_rectangle([CX, CY, CX + CW, CY + CH], radius, fill=d["card"])
+        if lay == "notebook":
+            dr.rounded_rectangle([CX, CY, CX + CW, CY + CH], radius, outline=d["accent"], width=8)
+            for i in range(4):
+                rx = CX + 110 + i * 92
+                dr.rounded_rectangle([rx - 9, CY - 34, rx + 9, CY + 40], 9, fill=(70, 70, 74))
+                dr.rounded_rectangle([rx - 4, CY - 30, rx + 2, CY + 34], 3, fill=(160, 160, 166))
+                dr.ellipse([rx - 12, CY + 30, rx + 12, CY + 52], fill=(90, 70, 50))
+            for i in range(3):
+                c = hsv(d["hue"] + 0.15 + i * 0.22, 0.55, 0.9)
+                x0 = CX + CW - 190 + i * 50
+                dr.polygon([(x0, CY + 2), (x0 + 34, CY + 2), (x0 + 74, CY - 70), (x0 + 40, CY - 70)], fill=c)
+        elif lay == "framed":
+            dr.rounded_rectangle([CX + 16, CY + 16, CX + CW - 16, CY + CH - 16], 14, outline=d["accent"], width=4)
+        _card_corner_decor(base, P, d)
+    else:   # open: soft translucent panel
+        panel = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        ImageDraw.Draw(panel).rounded_rectangle([CX, CY, CX + CW, CY + CH], 40, fill=(255, 255, 255, 120))
+        base.paste(Image.alpha_composite(base.convert("RGBA"), panel).convert("RGB"))
+    return base
+
+
+def _card_corner_decor(base, P, d):
+    """Light leaves/branches drawn over the card corners (like printed stationery)."""
+    r = random.Random(P["seed"] + 99)
+    style = r.choice(["leaves", "branch", "flowers", "none", "leaves", "branch"])
+    if style == "none":
+        return
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(layer)
+    col = d["pat_col"] + (r.randint(40, 70),)
+    CX, CY, CW, CH = P["CX"], P["CY"], P["CW"], P["CH"]
+    corners = [(CX + CW - 10, CY + 10, 2.4), (CX + 10, CY + CH - 10, -0.8)]
+    if r.random() < 0.5:
+        corners.append((CX + CW - 10, CY + CH - 10, 3.9))
+    for cx, cy, a in corners:
+        if style == "branch":
+            _branch(dr, cx, cy, a, 260, col, r, 0.6)
+        elif style == "flowers":
+            for _ in range(3):
+                _flower(dr, cx + r.randint(-120, 120) * math.cos(a), cy + r.randint(-120, 120) * math.sin(a), r.randint(28, 50), col,
+                        hsv(d["hue"] + 0.12, 0.4, 0.95) + (80,))
+        else:
+            for _ in range(4):
+                L = r.uniform(90, 170); aa = a + r.uniform(-0.7, 0.7)
+                _leaf(dr, cx + math.cos(aa) * L * 0.55, cy + math.sin(aa) * L * 0.55, L, L * 0.36, aa, col)
+    mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([CX, CY, CX + CW, CY + CH], 30, fill=255)
+    layer.putalpha(Image.fromarray(np.minimum(np.array(layer.split()[3]), np.array(mask))))
+    base.paste(Image.alpha_composite(base.convert("RGBA"), layer).convert("RGB"))
+
+
+def draw_header(base, P, name, gender, age, hours, rng):
+    d = P["design"]
+    bold, reg = FONT_SETS[d["font"]]
+    CX, CY, PAD = P["CX"], P["CY"], P["PAD"]
+    dr = ImageDraw.Draw(base)
+    av, am = make_avatar(gender, age, rng, 140)
+    ax, ay = CX + PAD - 6, CY + P["top_pad"] - 10
+    dr.ellipse([ax - 5, ay - 5, ax + 145, ay + 145], fill=(255, 255, 255))
+    base.paste(av, (ax, ay), am)
+    nf = ImageFont.truetype(bold, 46)
+    mf = ImageFont.truetype(reg, 32)
+    tx = ax + 172
+    dr.text((tx, ay + 20), name, font=nf, fill=(25, 25, 25))
+    meta = f"{hours} hrs ago  ·  {SITE}" if d["meta"] == "site" else f"{hours} hrs ago  ·  A Text Story"
+    dr.text((tx, ay + 84), meta, font=mf, fill=(110, 110, 110))
 
 
 # ---------------------------------------------------------------- render
-def render(folder):
-    s = json.load(open(os.path.join(folder, "story.json"), encoding="utf-8"))
-    seed = zlib.crc32((folder + s["slug"]).encode())
-    rng = random.Random(seed)
-    theme = THEMES[seed % len(THEMES)]
+def compose(folder, s):
+    """Build the static frame. Returns (image, plan, tail underline lines, author name)."""
+    P = plan(folder, s)
+    d, rng, seed = P["design"], P["rng"], P["seed"]
     name, gender, age = pick_author(s, rng)
     hours = rng.randint(2, 23)
 
-    words = tokens(s["hook"])
-    words += [list(w) for w in TAIL]
+    base = make_background(d, rng)
+    base = draw_card(base, P)
+    draw_header(base, P, name, gender, age, hours, rng)
 
-    CX, CW = 54, W - 108
-    PAD = 58
-    TW = CW - 2 * PAD
-    HEADER = 230
-    size = 52
-    while True:
-        font = ImageFont.truetype(F_BOLD, size)
-        LH = int(size * 1.36)
-        pos, text_h = layout(words, font, TW, LH)
-        CH = HEADER + text_h + 90
-        if CH <= H - 230 or size <= 34: break
-        size -= 1
-    CY = max(120, (H - CH) // 2 + 20)
+    TX = P["CX"] + P["PAD"]
+    TY_head = P["CY"] + P["top_pad"] + P["HEADER"] - 30
+    TY_body = TY_head + P["head_h"]
+    size, hsize = P["size"], P["head_size"]
+    bf = ImageFont.truetype(P["bold"], size)
+    hf = ImageFont.truetype(P["bold"], hsize) if hsize else None
+    text_col = (20, 20, 22)
+    red = d["red"]
+    yellow = hsv(0.14, 0.62, 1.0)
 
-    base = background(theme, rng)
-    # shadow
-    sh = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(sh).rounded_rectangle([CX + 10, CY + 16, CX + CW + 10, CY + CH + 16], 34, fill=110)
-    base = Image.composite(Image.new("RGB", (W, H), (60, 45, 30)), base, sh.filter(ImageFilter.GaussianBlur(18)))
-    # paper card
-    pc = paper(theme, CW, CH, rng)
-    m = Image.new("L", (CW, CH), 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, CW - 1, CH - 1], 34, fill=255)
-    base.paste(pc, (CX, CY), m)
-    d = ImageDraw.Draw(base)
-    d.rounded_rectangle([CX, CY, CX + CW, CY + CH], 34, outline=theme["border"], width=9)
-    d.rounded_rectangle([CX + 14, CY + 14, CX + CW - 14, CY + CH - 14], 26, outline=theme["edge"], width=3)
-    # spiral rings
-    nring = 4
-    for i in range(nring):
-        rx = CX + 110 + i * 92
-        d.rounded_rectangle([rx - 9, CY - 34, rx + 9, CY + 40], 9, fill=(70, 70, 74))
-        d.rounded_rectangle([rx - 4, CY - 30, rx + 2, CY + 34], 3, fill=(160, 160, 166))
-        d.ellipse([rx - 12, CY + 30, rx + 12, CY + 52], fill=(90, 70, 50))
-    # corner tabs
-    for i, c in enumerate(theme["tabs"]):
-        x0 = CX + CW - 190 + i * 50
-        d.polygon([(x0, CY + 2), (x0 + 34, CY + 2), (x0 + 74, CY - 70), (x0 + 40, CY - 70)], fill=c)
-    # header
-    av, am = make_avatar(gender, age, rng, 150)
-    ax, ay = CX + PAD - 6, CY + 60
-    d.ellipse([ax - 5, ay - 5, ax + 155, ay + 155], fill=(255, 255, 255))
-    base.paste(av, (ax, ay), am)
-    nf = ImageFont.truetype(F_BOLD, 48)
-    mf = ImageFont.truetype(F_REG, 34)
-    tx = ax + 185
-    d.text((tx, ay + 22), name, font=nf, fill=(25, 25, 25))
-    d.text((tx, ay + 88), f"{hours} hours ago  ·  {SITE}", font=mf, fill=(105, 105, 105))
-    TX, TY = CX + PAD, CY + HEADER
+    img = base.copy(); dd = ImageDraw.Draw(img)
+    groups = []
+    if P["head"]:
+        groups.append((P["head"], P["head_pos"], hf, hsize, TY_head))
+    groups.append((P["body"], P["body_pos"], bf, size, TY_body))
+    tail_boxes = []
+    n_body = len(P["body"])
+    for words, pos, font, fs, ty in groups:
+        if d["yellow"]:
+            for k, (w, st) in enumerate(words):
+                if st == "y":
+                    x, y, ww = pos[k]
+                    ext = font.getlength(" ") if k + 1 < len(words) and words[k + 1][1] == "y" and pos[k + 1][1] == y else 0
+                    dd.rectangle([TX + x - 6, ty + y - 2, TX + x + ww + ext + 6, ty + y + fs + 6], fill=yellow)
+        for k, (w, st) in enumerate(words):
+            x, y, ww = pos[k]
+            colr = red if st == "r" else text_col
+            dd.text((TX + x, ty + y), w, font=font, fill=colr)
+    for k in range(n_body - TAIL_RED, n_body):
+        x, y, ww = P["body_pos"][k]
+        tail_boxes.append((TX + x, TY_body + y, ww))
+    lines = {}
+    for x, y, ww in tail_boxes:
+        lo, hi = lines.get(y, (x, x + ww))
+        lines[y] = (min(lo, x), max(hi, x + ww))
+    return img, P, lines, name
 
-    n_words = len(words)
-    hook_n = n_words - len(TAIL)
-    START, END = 0.0, 0.0   # full text is visible from the very first frame
-    hl_pad = 6
+
+def render(folder):
+    s = json.load(open(os.path.join(folder, "story.json"), encoding="utf-8"))
+    static, P, lines, name = compose(folder, s)
+    d, seed, size, red = P["design"], P["seed"], P["size"], P["design"]["red"]
 
     wav = os.path.join(tempfile.gettempdir(), f"music_{seed}.wav")
     make_music(seed, wav)
@@ -327,47 +642,28 @@ def render(folder):
                           "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", out],
                          stdin=subprocess.PIPE)
     last = None
-    cache_n, cache_img = -1, None
+    zoom_dir = 1 if seed % 2 else -1
     for fi in range(FPS * DUR):
         t = fi / FPS
-        shown = n_words if t >= END else (0 if t < START else min(hook_n, int((t - START) / (END - START) * hook_n) + 1))
-        if shown != cache_n:
-            img = base.copy(); dd = ImageDraw.Draw(img)
-            for k in range(shown):   # highlight backgrounds first
-                w, st = words[k]
-                if st == "y":
-                    x, y, ww = pos[k]
-                    ext = font.getlength(" ") if k + 1 < shown and words[k + 1][1] == "y" and pos[k + 1][1] == y else 0
-                    dd.rectangle([TX + x - hl_pad, TY + y - 2, TX + x + ww + ext + hl_pad, TY + y + size + 6], fill=theme["hl"])
-            for k in range(shown):
-                w, st = words[k]
-                x, y, ww = pos[k]
-                dd.text((TX + x, TY + y), w, font=font, fill=theme["red"] if st == "r" else theme["text"])
-            cache_n, cache_img = shown, img
-        frame = cache_img
-        if t >= END:   # pulse underline under "FULL STORY IN THE COMMENT" (each line separately)
-            a = 0.5 + 0.5 * math.sin((t - END) * 5)
-            frame = frame.copy(); fd = ImageDraw.Draw(frame)
-            col = tuple(int(c * a + 255 * (1 - a)) for c in theme["red"])
-            lines = {}
-            for k in range(n_words - TAIL_RED, n_words):
-                x, y, ww = pos[k]
-                lo, hi = lines.get(y, (x, x + ww))
-                lines[y] = (min(lo, x), max(hi, x + ww))
-            for y, (lo, hi) in lines.items():
-                fd.line([TX + lo, TY + y + size + 4, TX + hi, TY + y + size + 4], fill=col, width=5)
-        z = 1 + 0.03 * (t / DUR)
+        a = 0.5 + 0.5 * math.sin(t * 5)
+        frame = static.copy(); fd = ImageDraw.Draw(frame)
+        col = tuple(int(c * a + 255 * (1 - a)) for c in red)
+        for y, (lo, hi) in lines.items():
+            fd.line([lo, y + size + 4, hi, y + size + 4], fill=col, width=5)
+        z = 1 + 0.03 * ((t / DUR) if zoom_dir > 0 else (1 - t / DUR))
         zw, zh = int(W * z), int(H * z)
         fr = frame.resize((zw, zh), Image.BILINEAR).crop(((zw - W) // 2, (zh - H) // 2, (zw - W) // 2 + W, (zh - H) // 2 + H))
         p.stdin.write(fr.tobytes())
+        if fi == 0:
+            first = fr
         last = fr
     p.stdin.close(); p.wait()
     if p.returncode != 0:
         raise SystemExit("ffmpeg failed for " + folder)
-    last.save(os.path.join(folder, "thumb.jpg"), quality=88)
+    first.save(os.path.join(folder, "thumb.jpg"), quality=88)
     try: os.remove(wav)
     except OSError: pass
-    print(f"rendered {folder}  author={name}  font={size}", flush=True)
+    print(f"rendered {folder}  author={name}  font={size}px  design={d['layout']}/{d['pattern']}/f{d['font']}/{d['align']}{'/headline' if P['head'] else ''}", flush=True)
 
 
 def find_pending(paths):

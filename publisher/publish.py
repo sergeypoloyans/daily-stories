@@ -10,7 +10,7 @@ Env vars (set in GitHub: Settings -> Secrets and variables -> Actions):
   WP_CATEGORY      category ID       (optional variable)
   DRY_RUN          1 = only render (no WordPress), to test the runner
 """
-import base64, glob, html, json, os, sys, time, traceback, urllib.error, urllib.request
+import base64, glob, html, json, os, re, sys, time, traceback, urllib.error, urllib.request
 from datetime import datetime, timezone
 
 WP_URL = (os.environ.get("WP_URL") or "https://blogig.site").rstrip("/")
@@ -79,6 +79,12 @@ def full_story_text(story):
         ending = ending[3:].lstrip()
     elif ending.startswith("\u2026"):
         ending = ending[1:].lstrip()
+    # teaser hook ("...something far worse...") -> end it with a period and start a new paragraph;
+    # mid-sentence hook ("...a note she") -> continue the same sentence
+    m = re.search(r'(\.\.\.|\u2026)\.*(["\u201d\']?)$', hook)
+    if m:
+        hook = hook[:m.start()].rstrip() + "." + m.group(2)
+        return hook + "\n\n" + ending
     return hook + " " + ending
 
 
