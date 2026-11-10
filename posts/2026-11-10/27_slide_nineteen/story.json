@@ -1,0 +1,45 @@
+{
+  "title": "Slide Nineteen",
+  "slug": "27_slide_nineteen",
+  "author": {
+    "name": "Leticia Moran",
+    "gender": "f",
+    "age": "mid"
+  },
+  "hook": [
+    [
+      "I spent 14 months building a project that saved my company $3 million, and my boss presented it to the board as his own.",
+      "n"
+    ],
+    [
+      "I was in the room. In the back. Holding the clicker for him. He didn't say my name",
+      "n"
+    ],
+    [
+      "once",
+      "r"
+    ],
+    [
+      ". Afterward, in the hallway, he patted my shoulder.",
+      "n"
+    ],
+    [
+      "\"Nobody remembers who did the work, Leticia. Only who stood up front.\"",
+      "r"
+    ],
+    [
+      "I said nothing. I went back to my desk. Two days later the CEO called a follow-up meeting.",
+      "n"
+    ],
+    [
+      "Just him, my boss, and me",
+      "r"
+    ],
+    [
+      ". She opened the deck, skipped straight to the end, and stopped on slide 19. My boss went pale. Because slide 19 wasn't his. It was the one I had hidden. And the first line on it said...",
+      "n"
+    ]
+  ],
+  "ending": "...\"Before you approve this, ask the presenter to explain how column K is calculated.\"\n\nUnder it, in small gray letters: \"Model built by L. Moran. Questions: ext. 4417.\"\n\nI hadn't planned it as a trap. Not really. Fourteen months earlier, when I started building the inventory forecast model, my old manager — a kind woman named Diane who retired in the spring — had told me something I never forgot.\n\n\"Always put a hidden slide at the end of your decks,\" she said. \"Your name, your extension, and the hardest question in the room. If the deck ever gets passed around without you, the truth goes with it.\"\n\nSo I did. I always did. My boss, Greg, had never once clicked past slide 18. He didn't know slide 19 existed.\n\nOur CEO, Ms. Albrecht, did. She read every deck to the very last page. Everybody knew that except Greg.\n\nShe turned her laptop around so we could both see it.\n\n\"Greg,\" she said pleasantly. \"Walk me through column K.\"\n\nGreg cleared his throat. \"Column K is the... adjusted seasonal factor.\"\n\n\"How is it adjusted?\"\n\n\"It's... based on historical data.\"\n\n\"Which historical data?\"\n\nHe looked at the screen. Then at the ceiling. Then, for one horrible second, at me.\n\n\"Leticia helped with some of the technical pieces,\" he said.\n\nMs. Albrecht folded her hands. \"Leticia. Column K.\"\n\nMy heart was pounding so hard I could hear it. I had rehearsed a hundred conversations like this in the shower and never once said the words out loud. But my voice came out steady.\n\n\"Column K combines three years of regional sales with a weather index from the National Weather Service,\" I said. \"Our biggest losses came from overstocking winter items in the South during warm years. The model adjusts orders every two weeks instead of every quarter. That's where most of the three million comes from. The rest is from cutting the duplicate shipping contracts in column R.\"\n\nMs. Albrecht nodded slowly. \"Who found the duplicate contracts?\"\n\n\"I did. In March. I sent Greg a memo.\"\n\n\"Do you still have the memo?\"\n\n\"I have all of them,\" I said. \"Forty-one emails.\"\n\nThe room got very quiet. Greg's face went from white to red.\n\n\"Ms. Albrecht,\" he said, \"this is a team effort. I lead the team. I don't think it's fair to—\"\n\n\"Greg,\" she said, still pleasant, \"on Tuesday you stood in front of my board and told them you built this model 'over several weekends.' You used the word 'I' twenty-three times. I counted.\" She closed the laptop. \"Leticia, could you give us the room, please?\"\n\nI went back to my desk and sat there with my hands in my lap, staring at my screen saver. My coworker Sam leaned over the cubicle wall.\n\n\"What happened?\"\n\n\"I don't know yet,\" I said. And I truly didn't.\n\nTwenty minutes later, Greg walked past my desk without looking at me. He went into his office and closed the door. An hour after that, a man from HR went in. Then the door opened, and Greg came out carrying a cardboard box with a plant sticking out of the top.\n\nHe stopped at my desk.\n\n\"You set me up,\" he hissed.\n\n\"I put my name on my work,\" I said. \"You're the one who presented it without reading it.\"\n\nHe left. That was the last time I saw him.\n\nAt four o'clock, Ms. Albrecht asked me to come to her office. She had my forty-one emails printed out in a neat stack on her desk. She'd read all of them.\n\n\"I've been in this business thirty years,\" she said. \"I have watched a lot of quiet, talented people get walked over by loud, average ones. I was one of the quiet ones once. Somebody pulled me out. I've been looking for a chance to return the favor.\"\n\nShe slid a folder across the desk. It was an offer letter. Director of Operations Planning. Greg's job, with a different title and a bigger salary.\n\n\"I've never managed a team,\" I said.\n\n\"You've been managing Greg for fourteen months,\" she said. \"A team will be easier.\"\n\nI took the job.\n\nThe first thing I did was go through every project my team had worked on for the past three years and put the real names back on them. Sam had built the shipping dashboard Greg showed the regional managers. A young analyst named Priyanka had written the vendor scoring system he called \"his framework.\" I sent a short email to the whole department listing who had built what. Sam called me from his desk, ten feet away, just to say thank you, and his voice cracked.\n\nThe second thing I did was put a new rule in our team handbook.\n\nEvery deck ends with a credits slide. Every name. Every contribution. No exceptions. It's not hidden anymore. It's slide one.\n\nDiane came to my promotion lunch. She was seventy-two, tan from her retirement in Florida, and she laughed so hard when I told her the story that she had to dab her eyes with a napkin.\n\n\"Column K,\" she said. \"I knew it would be column K.\"\n\nLast month, at the annual meeting, Ms. Albrecht asked me to present the project to the full board myself. I stood up front in a navy blazer and clicked through every slide. When I reached the end, the last slide had fourteen names on it.\n\nI read every single one out loud.\n\nPeople may forget who stood up front, but the work always remembers who did it.",
+  "caption": "He presented my 14-month project as his own. He never read slide 19. 💼 Full story in the comments 👇"
+}
