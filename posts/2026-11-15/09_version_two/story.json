@@ -1,0 +1,73 @@
+{
+  "title": "Version Two",
+  "slug": "09_version_two",
+  "author": {
+    "name": "Owen Castellani",
+    "gender": "m",
+    "age": "mid"
+  },
+  "hook": [
+    [
+      "I spent 11 months building a system that saved my company $4 million a year.",
+      "n"
+    ],
+    [
+      "$4 million",
+      "r"
+    ],
+    [
+      ". Nights. Weekends. My daughter's birthday.",
+      "n"
+    ],
+    [
+      "At the big presentation, my boss stood in front of the CEO and the whole board — and presented it as",
+      "n"
+    ],
+    [
+      "his own",
+      "r"
+    ],
+    [
+      ".",
+      "n"
+    ],
+    [
+      "My name wasn't on a single slide.",
+      "n"
+    ],
+    [
+      "Afterward, in the hallway, he patted my shoulder and grinned.",
+      "n"
+    ],
+    [
+      "\"Nobody remembers the guy who builds the engine. Only the guy who drives the car.\"",
+      "r"
+    ],
+    [
+      "I said nothing. I went back to my desk.",
+      "n"
+    ],
+    [
+      "He didn't know about the one thing I'd kept to myself.",
+      "y"
+    ],
+    [
+      "Two days later, the CEO called us both to the top floor. She had one question for him. He couldn't answer it.",
+      "n"
+    ],
+    [
+      "Then she turned to me, and asked about",
+      "n"
+    ],
+    [
+      "version two",
+      "r"
+    ],
+    [
+      "...",
+      "n"
+    ]
+  ],
+  "ending": "...of the code. \"Mr. Castellani, Graham tells me he wrote this. Would you mind explaining what's in the folder labeled V2?\"\n\nLet me back up.\n\nI've worked at the company for fourteen years. I'm not the kind of guy who gets noticed. I'm quiet. I wear the same three shirts. I eat lunch at my desk. My boss, Graham, is the opposite. He's loud, he golfs with the executives, and he's very good at talking.\n\nLast year, our shipping department was losing a fortune on delays. Trucks sat half empty. Warehouses ordered the wrong stock. Everybody complained. Nobody fixed it.\n\nSo I did. On my own time. I built a program that looked at every order, every truck, every warehouse, and planned the routes and stock automatically. It took eleven months. I missed my daughter Sofia's ninth birthday because I was fixing a bug at two in the morning. I still feel bad about that.\n\nWhen it was ready, I showed it to Graham. He was impressed. He said, \"Let me take this upstairs. I'll make sure you get credit.\"\n\nI believed him.\n\nThe board presentation was on a Thursday. I was invited to sit in the back row \"in case there were technical questions.\" Graham stood up in a new suit and talked for thirty minutes. He used my charts. My numbers. My words, even. He said \"I\" forty-one times. I counted. He said \"my team\" once, at the end, and waved vaguely at the back of the room.\n\nThe CEO, Margaret Hensley, nodded through the whole thing. She asked a few questions. Graham answered them smoothly. He had memorized my notes.\n\nAfter the meeting, in the hallway, he said the thing about the engine and the car. Then he said, \"Don't take it personally, buddy. This is how it works. You'll get a nice bonus.\"\n\nI went home that night and sat in my car in the driveway for twenty minutes. My wife came out and sat with me. I told her everything.\n\n\"What are you going to do?\" she asked.\n\n\"Nothing,\" I said. \"I don't have to.\"\n\nBecause here's the thing Graham didn't know.\n\nThe program he presented was version one. It worked, but it had a limit. It could only handle our current number of warehouses. The company was about to open six new ones next year. Version one would break the moment that happened.\n\nI had already built version two. It was sitting in a folder on my computer, labeled V2. I hadn't shown it to Graham yet because I wanted to test it a few more weeks.\n\nAnd Margaret Hensley, it turned out, had read the full technical report after the meeting. The real one. Eighty pages. My name was on the first page, because I had written it, and Graham had only taken the slides.\n\nOn page seventy-three, I had written a note: \"Current version will not scale past 14 locations. See V2 for redesign.\"\n\nThat was why she called us upstairs.\n\nShe asked Graham first. \"What's your plan for scaling when the new warehouses open?\"\n\nGraham smiled and said, \"We'll expand it, of course. It's very flexible.\"\n\n\"How?\" she asked.\n\nHe started talking about \"cloud solutions\" and \"agile approaches.\" She let him go on for about a minute. Then she held up her hand.\n\n\"Graham, what's in V2?\"\n\nHe looked at me. For the first time since I'd known him, he had nothing to say.\n\nThat's when she turned to me.\n\nI explained version two. It took about ten minutes. I didn't use slides. I just pulled it up on her laptop and walked her through it. How it handled any number of warehouses. How it would save another two million a year once the new ones opened. How I'd tested it on old data from the last three years.\n\nShe listened without interrupting. When I finished, she closed the laptop and sat back.\n\n\"Graham,\" she said, \"you told my board you built this.\"\n\n\"I led the project,\" he said. \"Owen was part of my team.\"\n\n\"Owen's name is on every file,\" she said. \"Every line of code. Every test. The time stamps on his work go back eleven months, mostly between ten at night and three in the morning. Your name appears nowhere until three weeks ago, when you renamed the slide deck.\"\n\nShe had checked. Of course she had checked. She hadn't become CEO by believing people who talk well.\n\nGraham was walked out of the building that afternoon. Not for stealing credit, officially, but for lying to the board. That's a firing offense at our company. It's in the handbook. He apparently never read it.\n\nMargaret asked me to stay.\n\n\"I owe you an apology,\" she said. \"I sat in that meeting and didn't notice the man in the back row who actually did the work. That's my failure.\"\n\nShe offered me Graham's job. I said no. I'm not a manager. I don't like meetings.\n\nSo she created a new position: Head of Systems Engineering. It came with a team of six, a real budget, and a salary that made my wife cry when I told her.\n\nAnd one more thing. A week later, a box was delivered to my house. Inside was a cake shaped like a delivery truck and a card for Sofia. It said: \"Sorry your dad missed your birthday. He was busy saving us four million dollars. Happy belated birthday from the whole company. — Margaret.\"\n\nSofia keeps the card on her wall.\n\nThe people who take credit always talk the loudest. But the truth has time stamps.\n",
+  "caption": "My boss presented my $4 million project as his own. Then the CEO asked one question 💔 Full story in the comments 👇"
+}
