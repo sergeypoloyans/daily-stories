@@ -1,0 +1,53 @@
+{
+  "title": "The Parking Garage",
+  "slug": "17_the_parking_garage",
+  "author": {
+    "name": "Martin Oakridge",
+    "gender": "m",
+    "age": "mid"
+  },
+  "hook": [
+    [
+      "At 52, after 23 years with the company, my boss fired me in the parking garage so I wouldn't \"make a scene\" upstairs.",
+      "n"
+    ],
+    [
+      "He handed me a box with my things. My badge was already",
+      "n"
+    ],
+    [
+      "deactivated",
+      "r"
+    ],
+    [
+      ". He'd given my job to his",
+      "n"
+    ],
+    [
+      "nephew",
+      "r"
+    ],
+    [
+      ". A 26-year-old who couldn't spell \"invoice.\" When I asked why, he laughed and said,",
+      "n"
+    ],
+    [
+      "\"Martin, you're a dinosaur. Go home and enjoy your pension.\"",
+      "r"
+    ],
+    [
+      "I didn't argue. I put the box in my trunk. I drove home. Three weeks later, my phone rang at 6 a.m. It was him.",
+      "n"
+    ],
+    [
+      "Panicked.",
+      "y"
+    ],
+    [
+      "Our biggest client had just called. And there was a problem only one person in the building could fix...",
+      "n"
+    ]
+  ],
+  "ending": "...and that person was standing in his kitchen in his bathrobe, holding a cup of coffee and a phone that wouldn't stop buzzing.\n\n\"Martin,\" my former boss said. His name is Grant. He sounded like he hadn't slept. \"Martin, buddy. We have a little situation.\"\n\nThe little situation was this. Our biggest client, a hospital supply chain worth about forty percent of our company's revenue, ran on a custom ordering system I had built in 2006 and maintained myself ever since. It was old. It was ugly. But it worked, every single day, for seventeen years. Because every month, I ran a manual reconciliation that nobody else knew how to do.\n\nGrant's nephew, Tyler, had decided the system was \"outdated\" and started \"cleaning it up.\" He had deleted what he called \"junk files.\" One of them was the reconciliation script. Now, three weeks later, orders for surgical gloves and IV supplies to eleven hospitals were going out wrong. Some weren't going out at all.\n\n\"The client's threatening to pull the contract,\" Grant said. \"Today. Can you come in? Just for a few hours?\"\n\nI took a sip of coffee. I looked out the window at my wife, Denise, who was in the backyard filling the bird feeder in her slippers.\n\n\"Grant,\" I said, \"I'm a dinosaur. I'm enjoying my pension.\"\n\nThere was a long silence.\n\n\"Okay,\" he said finally. \"I deserved that. What do you want?\"\n\nI told him I'd call him back.\n\nI'll be honest. Part of me wanted to let it burn. Twenty-three years. I'd missed my daughter's school plays for that company. I'd worked through Christmas twice when servers went down. I'd trained half the people in that building. And he'd fired me next to a concrete pillar with an oil stain on it.\n\nBut then I thought about those eleven hospitals. Somewhere, a nurse was opening a box that should have held gloves and finding the wrong size, or nothing. That wasn't Grant's problem anymore. It was a patient's problem.\n\nI called him back at seven.\n\n\"I'll fix it,\" I said. \"As a consultant. Two hundred dollars an hour, four-hour minimum, paid in advance. And I want it in writing, signed by the owner, not you.\"\n\nThe company's owner was a woman named Helen Ashgrove. She was seventy-three, mostly retired, and spent her winters in Arizona. I had met her maybe five times. Grant reported to her. I had a feeling she didn't know much about what had happened in that parking garage.\n\nThe contract came through by email at 8:15. Helen's signature was on it.\n\nI drove in. Same garage. Same oil stain. My old desk was covered in energy drink cans. Tyler was sitting at it, looking like a kid who had broken his parents' car.\n\nI sat down beside him. I didn't yell. I showed him what he'd deleted, why it mattered, and how to rebuild it. It took me five hours. By two in the afternoon, the orders were flowing again. I called the hospital supply manager myself to explain. She knew me. She'd known me for twelve years.\n\n\"Martin,\" she said, \"thank God it's you. I was told you retired.\"\n\n\"Something like that,\" I said.\n\nWhen I packed up my laptop, there was a woman standing in the doorway. Silver hair, tan from the desert, a sharp blue blazer.\n\nHelen Ashgrove.\n\n\"I flew in this morning,\" she said. \"Walk with me, Martin.\"\n\nWe went to the break room. She poured two coffees and sat down across from me.\n\n\"I got a phone call last night from our client,\" she said. \"Not from Grant. From the client. They told me they had been asking for you by name for three weeks, and Grant kept telling them you'd quit. Then I asked our HR director why you'd quit. She told me you didn't quit. She told me about the garage.\"\n\nI didn't say anything.\n\n\"Twenty-three years,\" Helen said. \"I signed your ten-year award. I signed your twenty-year award. And I didn't even get a phone call when you were let go.\" She put her coffee down. \"That's on me. I trusted the wrong person to run my company.\"\n\nShe slid a sheet of paper across the table. It was a job offer.\n\nDirector of Operations. Grant's job.\n\n\"Grant's last day was today,\" she said. \"He just doesn't know it yet. He'll find out in about ten minutes. I'm told the parking garage is a nice private place for these conversations.\"\n\nI almost laughed. I didn't.\n\n\"What about Tyler?\" I asked.\n\n\"That's up to you,\" she said. \"You're the boss now.\"\n\nI kept Tyler. He's not a bad kid. He was just put in a job he wasn't ready for by an uncle who cared more about family than about the work. He's learning. He spells \"invoice\" correctly now. He brings me coffee without being asked, and last week he asked if I'd teach him the reconciliation script properly, all of it, so it never gets lost again.\n\nI said yes. Knowledge is no good if it dies with you.\n\nI've changed one rule since I took over. Nobody gets let go in the parking garage. If we ever have to say goodbye to someone, we do it in an office with the door closed and a cup of coffee, and we thank them for every year they gave us.\n\nThe people you call dinosaurs are often the ones holding the whole building up.",
+  "caption": "After 23 years, my boss fired me in the parking garage. 💔 Full story in the comments 👇"
+}
