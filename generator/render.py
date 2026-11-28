@@ -164,7 +164,7 @@ PROGS = [
 DEGREE_PROGS = [[0, 4, 5, 3], [5, 3, 0, 4], [0, 5, 3, 4], [3, 0, 4, 5], [0, 3, 5, 4], [5, 4, 3, 4],
                 [0, 4, 3, 0], [3, 4, 0, 5], [0, 2, 3, 4], [5, 3, 4, 0], [0, 3, 0, 4], [1, 4, 0, 5]]
 MAJOR = [0, 2, 4, 5, 7, 9, 11]
-INSTRUMENTS = ["piano", "piano", "musicbox", "pad", "pluck", "marimba", "strings", "epiano"]
+INSTRUMENTS = ["piano"]   # sad slow piano only (other timbres sounded wrong for these stories)
 
 
 def make_music(seed, path, dur=DUR):
@@ -174,7 +174,7 @@ def make_music(seed, path, dur=DUR):
     SR = 44100
     out = np.zeros(int(SR * dur))
     inst = rng.choice(INSTRUMENTS)
-    lead = rng.choice(INSTRUMENTS)
+    lead = inst
 
     def note(freq, start, length, vol, kind):
         n, s0 = int(length * SR), int(start * SR)
@@ -205,7 +205,7 @@ def make_music(seed, path, dur=DUR):
             tone = sum(np.sin(k * w * (1 + vib)) / k ** 1.3 for k in range(1, 6))
         e = min(len(out), s0 + n); out[s0:e] += (tone * env * vol)[: e - s0]
 
-    minor = rng.random() < 0.55
+    minor = rng.random() < 0.85                       # mostly minor = sad
     key = 45 + rng.randrange(12)                       # A2..G#3
     scale = MAJOR if not minor else [0, 2, 3, 5, 7, 8, 10]
     degs = rng.choice(DEGREE_PROGS)
@@ -215,7 +215,7 @@ def make_music(seed, path, dur=DUR):
     degs = (degs * 2)[:n_ch]
     step = dur / n_ch
     pattern = rng.choice([[0, 1, 2, 1], [0, 2, 1, 2], [0, 1, 2, 3], [0, 2, 3, 2, 1, 2], [3, 2, 1, 0], [0, 1, 2, 3, 2, 1]])
-    subdiv = rng.choice([1, 1, 2])                     # 1 = slow arpeggio, 2 = twice as many notes
+    subdiv = 1                                         # slow arpeggio
     long = inst in ("pad", "strings")
     for i, dg in enumerate(degs):
         ch = [key + scale[(dg + k) % 7] + 12 * ((dg + k) // 7) for k in (0, 2, 4)]
@@ -233,7 +233,7 @@ def make_music(seed, path, dur=DUR):
         if rng.random() < 0.7:  # gentle melody note
             mel = rng.choice([ch[2] + 12, root + 24, ch[1] + 24])
             note(m2f(mel), t0 + step / 2 + 0.1, 3.0, 0.12, lead)
-    if rng.random() < 0.3:      # soft ambience: rain / room noise
+    if False:                   # ambience noise disabled
         nz = np.random.default_rng(seed + 1).standard_normal(len(out))
         nz = fftconvolve(nz, np.ones(12) / 12)[: len(out)]
         out += nz * np.max(np.abs(out)) * rng.uniform(0.04, 0.09)
