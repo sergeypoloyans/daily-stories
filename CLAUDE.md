@@ -55,7 +55,7 @@ Pipeline (40 stories per day, written in 4 batches of 10):
 Hook styles: `n` = normal text, `r` = dark-red emphasis, `y` = yellow highlighter (optional, 0–2 per hook).
 Use `r` for 3–6 SHORT key words or phrases only (e.g. "died", "a second will", "$1.2 million",
 the villain's cruel line) — never for long sentences. The renderer appends
-"Continue Reading... FULL STORY IN THE COMMENT". The card design (colours, pattern, font,
+a call-to-action such as "Continue Reading... FULL STORY IN THE COMMENT" (several variants). The card design (colours, pattern, font,
 layout, headline) is chosen automatically per story — nothing to do for you.
 
 `author`: an invented full name (first + last), different for every story and never reused;

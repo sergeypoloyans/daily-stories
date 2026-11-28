@@ -160,51 +160,112 @@ PROGS = [
 ]
 
 
-def make_music(seed, path):
+# chord progressions as scale degrees (0 = I ... 5 = vi); major or minor key, any of 12 keys
+DEGREE_PROGS = [[0, 4, 5, 3], [5, 3, 0, 4], [0, 5, 3, 4], [3, 0, 4, 5], [0, 3, 5, 4], [5, 4, 3, 4],
+                [0, 4, 3, 0], [3, 4, 0, 5], [0, 2, 3, 4], [5, 3, 4, 0], [0, 3, 0, 4], [1, 4, 0, 5]]
+MAJOR = [0, 2, 4, 5, 7, 9, 11]
+INSTRUMENTS = ["piano", "piano", "musicbox", "pad", "pluck", "marimba", "strings", "epiano"]
+
+
+def make_music(seed, path, dur=DUR):
+    """Original synthesized background music. Every seed gives a different instrument, key,
+    tempo, progression, arpeggio and ambience, so videos do not share one soundtrack."""
     rng = random.Random(seed)
     SR = 44100
-    out = np.zeros(int(SR * DUR))
+    out = np.zeros(int(SR * dur))
+    inst = rng.choice(INSTRUMENTS)
+    lead = rng.choice(INSTRUMENTS)
 
-    def piano(freq, start, length, vol):
-        n, s = int(length * SR), int(start * SR)
-        if s >= len(out): return
+    def note(freq, start, length, vol, kind):
+        n, s0 = int(length * SR), int(start * SR)
+        if s0 >= len(out) or n <= 0: return
         t = np.arange(n) / SR
-        env = np.exp(-t * 1.1) * (1 - np.exp(-t * 120))
-        tone = (np.sin(2 * np.pi * freq * t) + 0.35 * np.sin(4 * np.pi * freq * t) * np.exp(-t * 2.2)
-                + 0.12 * np.sin(6 * np.pi * freq * t) * np.exp(-t * 4) + 0.05 * np.sin(8 * np.pi * freq * t) * np.exp(-t * 6))
-        e = min(len(out), s + n); out[s:e] += (tone * env * vol)[: e - s]
+        w = 2 * np.pi * freq * t
+        if kind == "piano":
+            env = np.exp(-t * 1.1) * (1 - np.exp(-t * 120))
+            tone = np.sin(w) + 0.35 * np.sin(2 * w) * np.exp(-t * 2.2) + 0.12 * np.sin(3 * w) * np.exp(-t * 4) + 0.05 * np.sin(4 * w) * np.exp(-t * 6)
+        elif kind == "epiano":
+            env = np.exp(-t * 1.6) * (1 - np.exp(-t * 200))
+            tone = np.sin(w + 0.9 * np.sin(w) * np.exp(-t * 3)) + 0.2 * np.sin(2 * w)
+        elif kind == "musicbox":
+            env = np.exp(-t * 2.6) * (1 - np.exp(-t * 400))
+            tone = np.sin(w) + 0.4 * np.sin(2.76 * w) * np.exp(-t * 5) + 0.2 * np.sin(5.4 * w) * np.exp(-t * 9)
+        elif kind == "marimba":
+            env = np.exp(-t * 3.2) * (1 - np.exp(-t * 300))
+            tone = np.sin(w) + 0.25 * np.sin(4 * w) * np.exp(-t * 12)
+        elif kind == "pluck":
+            env = (1 - np.exp(-t * 300))
+            tone = sum(np.sin(k * w) * np.exp(-t * (1.5 + 1.8 * k)) / k for k in range(1, 7))
+        elif kind == "pad":
+            env = np.minimum(1, t / 1.2) * np.exp(-t * 0.25)
+            tone = np.sin(w) + np.sin(w * 1.004) * 0.8 + 0.3 * np.sin(2 * w * 0.997)
+        else:   # strings
+            env = np.minimum(1, t / 0.8) * np.exp(-t * 0.3)
+            vib = 0.004 * np.sin(2 * np.pi * 5.2 * t)
+            tone = sum(np.sin(k * w * (1 + vib)) / k ** 1.3 for k in range(1, 6))
+        e = min(len(out), s0 + n); out[s0:e] += (tone * env * vol)[: e - s0]
 
-    prog = PROGS[seed % len(PROGS)]
-    tr = rng.choice([-3, -2, 0, 0, 2, 3])
-    step = DUR / 4
-    for i, (root, minor) in enumerate(prog):
-        root += tr
-        ch = [root, root + (3 if minor else 4), root + 7]
+    minor = rng.random() < 0.55
+    key = 45 + rng.randrange(12)                       # A2..G#3
+    scale = MAJOR if not minor else [0, 2, 3, 5, 7, 8, 10]
+    degs = rng.choice(DEGREE_PROGS)
+    if minor:
+        degs = [(d0 + 5) % 7 for d0 in degs]           # relative minor feel
+    n_ch = rng.choice([3, 4, 4, 5])
+    degs = (degs * 2)[:n_ch]
+    step = dur / n_ch
+    pattern = rng.choice([[0, 1, 2, 1], [0, 2, 1, 2], [0, 1, 2, 3], [0, 2, 3, 2, 1, 2], [3, 2, 1, 0], [0, 1, 2, 3, 2, 1]])
+    subdiv = rng.choice([1, 1, 2])                     # 1 = slow arpeggio, 2 = twice as many notes
+    long = inst in ("pad", "strings")
+    for i, dg in enumerate(degs):
+        ch = [key + scale[(dg + k) % 7] + 12 * ((dg + k) // 7) for k in (0, 2, 4)]
+        root = ch[0]
         t0 = i * step + 0.2
-        piano(m2f(root - 24), t0, step + 1.5, 0.30)
-        piano(m2f(root - 12), t0 + 0.02, step + 1.5, 0.18)
-        pattern = rng.choice([[0, 1, 2, 1], [0, 2, 1, 2], [0, 1, 2, 3]])
+        note(m2f(root - 12), t0, step + 1.5, 0.30, "pad" if long else inst)
+        note(m2f(root), t0 + 0.02, step + 1.5, 0.16, "pad" if long else inst)
+        if long:
+            for c in ch: note(m2f(c + 12), t0, step + 1.2, 0.08, inst)
         notes = ch + [root + 12]
-        for j, p in enumerate(pattern):
-            piano(m2f(notes[p] + 12), t0 + j * step / 4 + rng.uniform(-0.03, 0.03), 3.0, 0.16)
-        if rng.random() < 0.8:  # gentle melody note
+        k = len(pattern) * subdiv
+        for j in range(k):
+            p = pattern[j % len(pattern)]
+            note(m2f(notes[p] + 12), t0 + j * step / k + rng.uniform(-0.03, 0.03), 2.5, 0.12 if long else 0.15, lead if long else inst)
+        if rng.random() < 0.7:  # gentle melody note
             mel = rng.choice([ch[2] + 12, root + 24, ch[1] + 24])
-            piano(m2f(mel), t0 + step / 2 + 0.1, 3.0, 0.13)
-    ir_t = np.arange(int(SR * 2.6)) / SR
-    ir = np.random.default_rng(seed).standard_normal(len(ir_t)) * np.exp(-ir_t * 2.4); ir[0] = 1
+            note(m2f(mel), t0 + step / 2 + 0.1, 3.0, 0.12, lead)
+    if rng.random() < 0.3:      # soft ambience: rain / room noise
+        nz = np.random.default_rng(seed + 1).standard_normal(len(out))
+        nz = fftconvolve(nz, np.ones(12) / 12)[: len(out)]
+        out += nz * np.max(np.abs(out)) * rng.uniform(0.04, 0.09)
+    ir_t = np.arange(int(SR * rng.uniform(1.6, 3.2))) / SR
+    ir = np.random.default_rng(seed).standard_normal(len(ir_t)) * np.exp(-ir_t * rng.uniform(1.8, 3.0)); ir[0] = 1
     wet = fftconvolve(out, ir)[: len(out)]
-    mix = out * 0.65 + wet / np.max(np.abs(wet)) * np.max(np.abs(out)) * 0.55
+    mix = out * 0.65 + wet / np.max(np.abs(wet)) * np.max(np.abs(out)) * rng.uniform(0.35, 0.65)
     fi, fo = int(0.6 * SR), int(2.2 * SR)
     mix[:fi] *= np.linspace(0, 1, fi); mix[-fo:] *= np.linspace(1, 0, fo)
     mix = mix / np.max(np.abs(mix)) * 0.75
     st = np.stack([mix, np.roll(mix, 400)], axis=1)
     wavfile.write(path, SR, (st * 32767).astype(np.int16))
+    return inst
 
 
 # ---------------------------------------------------------------- layout
 # text appended after the hook on the card
-TAIL = [["Continue", "n"], ["Reading...", "n"], ["FULL", "r"], ["STORY", "r"], ["IN", "r"], ["THE", "r"], ["COMMENT", "r"]]
-TAIL_RED = 5   # last N words are the red call-to-action (underlined)
+# call-to-action appended after the hook: (normal words, red underlined words); one is picked per video
+TAILS = [
+    ("Continue Reading...", "FULL STORY IN THE COMMENT"),
+    ("Continue Reading...", "FULL STORY IN THE COMMENTS"),
+    ("To be continued...", "READ THE REST IN THE COMMENTS"),
+    ("Keep reading...", "FULL STORY IN THE COMMENT"),
+    ("Keep reading...", "THE ENDING IS IN THE COMMENTS"),
+    ("Read more...", "FULL STORY IN THE COMMENT BELOW"),
+    ("Continue Reading...", "STORY CONTINUES IN THE COMMENTS"),
+]
+
+
+def tail_words(i):
+    n, r = TAILS[i % len(TAILS)]
+    return [[w, "n"] for w in n.split()] + [[w, "r"] for w in r.split()]
 
 
 def tokens(hook):
@@ -234,15 +295,41 @@ def layout(words, font, TW, LH):
 import colorsys
 
 FONTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
+def _fs(bold, reg):
+    return (os.path.join(FONTS_DIR, bold), os.path.join(FONTS_DIR, reg))
+
+
 FONT_SETS = [
-    # (bold body font, regular font for the header line)
-    (os.path.join(FONTS_DIR, "LiberationSans-Bold.ttf"), os.path.join(FONTS_DIR, "LiberationSans-Regular.ttf")),
-    (os.path.join(FONTS_DIR, "Inter-Bold.otf"), os.path.join(FONTS_DIR, "Inter-Regular.otf")),
-    (os.path.join(FONTS_DIR, "Poppins-Bold.ttf"), os.path.join(FONTS_DIR, "Poppins-Regular.ttf")),
-    (os.path.join(FONTS_DIR, "DejaVuSansCondensed-Bold.ttf"), os.path.join(FONTS_DIR, "DejaVuSansCondensed.ttf")),
+    # (bold body font, regular font for the header line) - all free licenses, see fonts/LICENSES.txt
+    _fs("LiberationSans-Bold.ttf", "LiberationSans-Regular.ttf"),
+    _fs("Inter-Bold.otf", "Inter-Regular.otf"),
+    _fs("Poppins-Bold.ttf", "Poppins-Regular.ttf"),
+    _fs("DejaVuSansCondensed-Bold.ttf", "DejaVuSansCondensed.ttf"),
+    _fs("Montserrat-Bold.ttf", "Montserrat-Regular.ttf"),
+    _fs("Nunito-Bold.ttf", "Nunito-Regular.ttf"),
+    _fs("Lora-Bold.ttf", "Lora-Regular.ttf"),
+    _fs("Rubik-Bold.ttf", "Rubik-Regular.ttf"),
+    _fs("WorkSans-Bold.ttf", "WorkSans-Regular.ttf"),
+    _fs("Raleway-Bold.ttf", "Raleway-Regular.ttf"),
+    _fs("PlayfairDisplay-Bold.ttf", "PlayfairDisplay-Regular.ttf"),
+    _fs("SourceSans3-Bold.ttf", "SourceSans3-Regular.ttf"),
+    _fs("OpenSans-Bold.ttf", "OpenSans-Regular.ttf"),
+    _fs("Mulish-Bold.ttf", "Mulish-Regular.ttf"),
+    _fs("Lato-Bold.ttf", "Lato-Regular.ttf"),
 ]
+_SCALE_CACHE = {}
+
+
+def font_scale(path):
+    """Size factor so every font sets roughly the same text width as Liberation Sans Bold."""
+    if path not in _SCALE_CACHE:
+        sample = "My husband of 34 years kept a storage unit I didn't know about. Then the doorbell rang."
+        ref = ImageFont.truetype(FONT_SETS[0][0], 100).getlength(sample)
+        _SCALE_CACHE[path] = max(0.82, min(1.12, ref / ImageFont.truetype(path, 100).getlength(sample)))
+    return _SCALE_CACHE[path]
 REDS = [(183, 28, 28), (198, 40, 40), (163, 21, 21), (142, 27, 27), (211, 47, 47), (176, 18, 52), (156, 39, 6)]
-PATTERNS = ["leaves", "branches", "dots", "circles", "waves", "diagonal", "hearts", "stars", "flowers", "confetti", "grid", "bokeh"]
+PATTERNS = ["leaves", "branches", "dots", "circles", "waves", "diagonal", "hearts", "stars", "flowers", "confetti",
+            "grid", "bokeh", "stripes", "triangles", "paper", "rings", "petals", "zigzag"]
 LAYOUTS = ["notebook", "card", "open", "framed"]
 
 
@@ -275,7 +362,11 @@ def make_design(seed):
         "headline": rng.random() < 0.5,
         "card": hsv(h, rng.uniform(0.02, 0.07), 1.0) if rng.random() < 0.6 else (255, 255, 255),
         "accent": hsv(h, rng.uniform(0.35, 0.6), rng.uniform(0.55, 0.8)),
-        "meta": rng.choice(["site", "text_story", "site"]),
+        "meta": rng.choice(["site", "text_story", "site", "date", "short"]),
+        "motion": rng.choice(["zoom_in", "zoom_out", "pan_up", "pan_down", "still", "zoom_in", "pan_up"]),
+        "dur": rng.choice([13, 14, 15, 15, 16, 17]),
+        "tail": rng.randrange(len(TAILS)),
+        "music": rng.randrange(1 << 30),
     }
     d["pat_col"] = hsv(h + rng.uniform(-0.05, 0.05), rng.uniform(0.25, 0.5), rng.uniform(0.55, 0.85))
     d["pat_alpha"] = rng.randint(45, 95)
@@ -402,6 +493,35 @@ def draw_pattern(img, kind, d, rng):
             c = (255, 255, 255, rng.randint(50, 110)) if rng.random() < 0.6 else soft
             dr.ellipse([x - r, y - r, x + r, y + r], fill=c)
         layer = layer.filter(ImageFilter.GaussianBlur(14))
+    elif kind == "stripes":
+        gap = rng.randint(80, 160); wdt = rng.randint(20, 50)
+        for y in range(0, H + gap, gap):
+            dr.rectangle([0, y, W, y + wdt], fill=soft)
+    elif kind == "triangles":
+        for _ in range(rng.randint(16, 28)):
+            x, y, r = rng.randint(0, W), rng.randint(0, H), rng.randint(30, 80); a = rng.random() * 6.28
+            dr.polygon([(x + math.cos(a + k * 2.094) * r, y + math.sin(a + k * 2.094) * r) for k in range(3)], fill=soft)
+    elif kind == "paper":
+        noise = np.random.default_rng(rng.randrange(1 << 30)).integers(0, 255, (H // 4, W // 4), dtype=np.uint8)
+        n = Image.fromarray(noise).resize((W, H), Image.BICUBIC).filter(ImageFilter.GaussianBlur(2))
+        layer = Image.new("RGBA", (W, H), d["pat_col"] + (0,))
+        layer.putalpha(n.point(lambda v: int(v * d["pat_alpha"] / 300)))
+        dr = ImageDraw.Draw(layer)
+        for y in range(rng.randint(140, 200), H, rng.randint(60, 80)):   # faint ruled lines
+            dr.line([0, y, W, y], fill=soft, width=2)
+    elif kind == "rings":
+        cx, cy = rng.choice([(0, 0), (W, 0), (0, H), (W, H), (W // 2, H // 2)])
+        for r in range(60, 2400, rng.randint(70, 120)):
+            dr.ellipse([cx - r, cy - r, cx + r, cy + r], outline=soft, width=rng.randint(4, 10))
+    elif kind == "petals":
+        for _ in range(rng.randint(25, 45)):
+            L = rng.uniform(30, 70)
+            _leaf(dr, rng.randint(0, W), rng.randint(0, H), L, L * 0.55, rng.random() * 6.28,
+                  hsv(d["hue"] + rng.uniform(-0.08, 0.08), 0.35, 0.95) + (rng.randint(60, 120),))
+    elif kind == "zigzag":
+        amp = rng.randint(20, 40); per = rng.randint(50, 90); gap = rng.randint(100, 170)
+        for y0 in range(-40, H + 40, gap):
+            dr.line([(x, y0 + (amp if (x // per) % 2 else -amp)) for x in range(-per, W + per * 2, per)], fill=soft, width=rng.randint(5, 10))
     return Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")
 
 
@@ -457,7 +577,8 @@ def plan(folder, story):
     """Choose design + font sizes. Used by render() and by check.py."""
     seed = seed_for(folder, story["slug"])
     d, rng = make_design(seed)
-    words = tokens(story["hook"]) + [list(w) for w in TAIL]
+    tail = tail_words(d["tail"])
+    words = tokens(story["hook"]) + tail
     head, body = split_headline(words) if d["headline"] else ([], words)
     if head and len(head) < 5:
         head, body = [], words
@@ -471,7 +592,7 @@ def plan(folder, story):
     TW = CW - 2 * PAD
     HEADER = 200
     bold, _ = FONT_SETS[d["font"]]
-    scale = {0: 1.0, 1: 0.97, 2: 0.92, 3: 1.06}[d["font"]]
+    scale = font_scale(bold)
     size = int(54 * scale)
     min_size = int(34 * scale)
     max_h = H - 210
@@ -492,7 +613,7 @@ def plan(folder, story):
     return {
         "seed": seed, "design": d, "rng": rng, "head": head, "body": body,
         "head_pos": hp, "head_h": hh, "head_size": int(size * 1.32) if head else 0,
-        "body_pos": bp, "size": size, "fits": CH <= max_h,
+        "body_pos": bp, "size": size, "fits": CH <= max_h, "tail_red": sum(1 for w in tail if w[1] == "r"),
         "CX": CX, "CW": CW, "PAD": PAD, "CH": CH, "HEADER": HEADER, "top_pad": top_pad, "bold": bold,
     }
 
@@ -574,7 +695,13 @@ def draw_header(base, P, name, gender, age, hours, rng):
     mf = ImageFont.truetype(reg, 32)
     tx = ax + 172
     dr.text((tx, ay + 20), name, font=nf, fill=(25, 25, 25))
-    meta = f"{hours} hrs ago  ·  {SITE}" if d["meta"] == "site" else f"{hours} hrs ago  ·  A Text Story"
+    r2 = random.Random(P["seed"] + 5)
+    meta = {
+        "site": f"{hours} hrs ago  ·  {SITE}",
+        "text_story": f"{hours} hrs ago  ·  A Text Story",
+        "date": f"{r2.choice(['Yesterday', 'Monday', 'Tuesday', 'Sunday', 'Friday'])} at {r2.randint(1, 12)}:{r2.randint(0, 59):02d} {r2.choice(['AM', 'PM'])}  ·  {SITE}",
+        "short": f"{r2.randint(2, 23)}h  ·  True story  ·  {SITE}",
+    }[d["meta"]]
     dr.text((tx, ay + 84), meta, font=mf, fill=(110, 110, 110))
 
 
@@ -618,7 +745,7 @@ def compose(folder, s):
             x, y, ww = pos[k]
             colr = red if st == "r" else text_col
             dd.text((TX + x, ty + y), w, font=font, fill=colr)
-    for k in range(n_body - TAIL_RED, n_body):
+    for k in range(n_body - P["tail_red"], n_body):
         x, y, ww = P["body_pos"][k]
         tail_boxes.append((TX + x, TY_body + y, ww))
     lines = {}
@@ -628,42 +755,61 @@ def compose(folder, s):
     return img, P, lines, name
 
 
-def render(folder):
+def render(folder, out=None):
     s = json.load(open(os.path.join(folder, "story.json"), encoding="utf-8"))
     static, P, lines, name = compose(folder, s)
     d, seed, size, red = P["design"], P["seed"], P["size"], P["design"]["red"]
+    dur, motion = d["dur"], d["motion"]
 
-    wav = os.path.join(tempfile.gettempdir(), f"music_{seed}.wav")
-    make_music(seed, wav)
-    out = os.path.join(folder, "video.mp4")
+    wav = os.path.join(tempfile.gettempdir(), f"music_{seed}_{os.getpid()}.wav")
+    inst = make_music(d["music"], wav, dur)
+    out = out or os.path.join(folder, "video.mp4")
     p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                           "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", wav,
-                          "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
-                          "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", out],
+                          "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p",
+                          "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", out],
                          stdin=subprocess.PIPE)
-    last = None
-    zoom_dir = 1 if seed % 2 else -1
-    for fi in range(FPS * DUR):
+    n = FPS * dur
+    Z = 1.04                                   # pan / still: scale once, then move a crop window
+    if motion in ("pan_up", "pan_down", "still"):
+        big = static.resize((int(W * Z), int(H * Z)), Image.BILINEAR)
+    first = None
+    for fi in range(n):
         t = fi / FPS
         a = 0.5 + 0.5 * math.sin(t * 5)
-        frame = static.copy(); fd = ImageDraw.Draw(frame)
         col = tuple(int(c * a + 255 * (1 - a)) for c in red)
-        for y, (lo, hi) in lines.items():
-            fd.line([lo, y + size + 4, hi, y + size + 4], fill=col, width=5)
-        z = 1 + 0.03 * ((t / DUR) if zoom_dir > 0 else (1 - t / DUR))
-        zw, zh = int(W * z), int(H * z)
-        fr = frame.resize((zw, zh), Image.BILINEAR).crop(((zw - W) // 2, (zh - H) // 2, (zw - W) // 2 + W, (zh - H) // 2 + H))
+        if motion in ("zoom_in", "zoom_out"):
+            frame = static.copy(); fd = ImageDraw.Draw(frame)
+            for y, (lo, hi) in lines.items():
+                fd.line([lo, y + size + 4, hi, y + size + 4], fill=col, width=5)
+            z = 1 + 0.035 * ((t / dur) if motion == "zoom_in" else (1 - t / dur))
+            zw, zh = int(W * z), int(H * z)
+            fr = frame.resize((zw, zh), Image.BILINEAR).crop(((zw - W) // 2, (zh - H) // 2, (zw - W) // 2 + W, (zh - H) // 2 + H))
+        else:
+            frame = big.copy(); fd = ImageDraw.Draw(frame)
+            for y, (lo, hi) in lines.items():
+                yy = (y + size + 4) * Z
+                fd.line([lo * Z, yy, hi * Z, yy], fill=col, width=5)
+            mx, my = (frame.width - W) // 2, frame.height - H
+            if motion == "pan_up":
+                oy = int(my * (1 - t / dur))
+            elif motion == "pan_down":
+                oy = int(my * t / dur)
+            else:
+                oy = my // 2
+            fr = frame.crop((mx, oy, mx + W, oy + H))
         p.stdin.write(fr.tobytes())
-        if fi == 0:
+        if first is None:
             first = fr
-        last = fr
     p.stdin.close(); p.wait()
     if p.returncode != 0:
         raise SystemExit("ffmpeg failed for " + folder)
-    first.save(os.path.join(folder, "thumb.jpg"), quality=88)
+    thumb = os.path.join(os.path.dirname(out), "thumb.jpg") if os.path.basename(out) == "video.mp4" else os.path.splitext(out)[0] + ".jpg"
+    first.save(thumb, quality=88)
     try: os.remove(wav)
     except OSError: pass
-    print(f"rendered {folder}  author={name}  font={size}px  design={d['layout']}/{d['pattern']}/f{d['font']}/{d['align']}{'/headline' if P['head'] else ''}", flush=True)
+    print(f"rendered {folder}  author={name}  font={size}px  design={d['layout']}/{d['pattern']}/f{d['font']}/{d['align']}"
+          f"{'/headline' if P['head'] else ''}  motion={motion}  {dur}s  music={inst}", flush=True)
 
 
 def find_pending(paths):

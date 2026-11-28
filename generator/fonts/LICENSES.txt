@@ -3,3 +3,5 @@ Bundled fonts (free licenses, redistribution allowed):
 - Poppins (SIL Open Font License 1.1) https://github.com/itfoundry/Poppins
 - DejaVu Sans Condensed (Bitstream Vera / DejaVu license) https://dejavu-fonts.github.io
 - Liberation Sans (SIL Open Font License 1.1) https://github.com/liberationfonts
+- Montserrat, Nunito, Lora, Rubik, Work Sans, Raleway, Playfair Display, Source Sans 3, Open Sans, Mulish, Lato
+  (SIL Open Font License 1.1) https://github.com/google/fonts - static Bold/Regular instances made with fontTools
