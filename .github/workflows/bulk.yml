@@ -1,0 +1,84 @@
+name: Bulk videos (download only)
+
+# Renders videos + hook text files in parallel and packs them into ONE downloadable archive.
+# Nothing is published. Start it from the Actions tab -> "Bulk videos" -> Run workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "How many videos (0 = all stories in posts/)"
+        default: "0"
+      source:
+        description: "Folder(s) with story.json files"
+        default: "posts"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: generator/requirements.txt
+
+      - name: Install video tools
+        timeout-minutes: 12
+        run: |
+          pip install -q -r generator/requirements.txt
+          if ! command -v ffmpeg >/dev/null; then
+            if ! (timeout 240 sudo apt-get update -qq && timeout 240 sudo apt-get install -y -qq --no-install-recommends ffmpeg > /dev/null); then
+              pip install -q imageio-ffmpeg
+              sudo ln -sf "$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" /usr/local/bin/ffmpeg
+            fi
+          fi
+          ffmpeg -version | head -1
+
+      - name: Render this shard (2 videos at a time)
+        run: |
+          n=$(nproc); half=$(( n > 1 ? 2 : 1 ))
+          for j in $(seq 0 $((half - 1))); do
+            python generator/bulk.py --out out --shard $(( ${{ matrix.shard }} * half + j )) --of $(( 20 * half )) \
+              --limit ${{ inputs.limit }} ${{ inputs.source }} &
+          done
+          wait
+          ls out | wc -l
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.shard }}
+          path: out/
+          compression-level: 0
+          retention-days: 1
+
+  pack:
+    needs: render
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: videos
+          merge-multiple: true
+
+      - run: |
+          echo "videos: $(ls videos/*.mp4 | wc -l)"; du -sh videos
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: videos-${{ github.run_number }}
+          path: videos/
+          compression-level: 0
+          retention-days: 14
