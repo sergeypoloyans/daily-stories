@@ -4,7 +4,7 @@ This repo produces short, intriguing family-drama stories for Facebook:
 a 15-second vertical video (notebook-card design, slow piano; the "hook", ending mid-sentence) plus a written
 continuation that is published to the WordPress site https://blogig.site.
 
-Pipeline (150 stories per day, written by OpenAI gpt-6-luna via .github/workflows/generate.yml, 6 runs a day):
+Pipeline (150 stories per day, written by OpenAI gpt-6-luna via .github/workflows/generate.yml, hourly runs of up to 25):
 1. Claude (scheduled run, 4 times a day) writes 10 new stories as
    `posts/YYYY-MM-DD/NN_slug/story.json` (text only) and pushes them.
 2. GitHub Actions (`.github/workflows/publish.yml`) renders each `video.mp4` (15 s, 1080x1920,
