@@ -33,6 +33,35 @@ def font_size_for(folder, story):
     return P["size"], P["fits"] and P["size"] >= 36
 
 
+def story_problems(d, s):
+    """Content/layout rules for one story (everything except author uniqueness)."""
+    problems = []
+    styles = [st for _, st in s["hook"]]
+    if any(st not in ("n", "y", "r", "b") for st in styles):
+        problems.append("hook style must be n, y or r")
+    hook_text = " ".join(t for t, _ in s["hook"]).strip()
+    hw = len(hook_text.split())
+    if not 85 <= hw <= 150:
+        problems.append(f"hook has {hw} words (need 90-140)")
+    if TERMINAL.search(hook_text) and not ELLIPSIS.search(hook_text):
+        problems.append("hook must end with a cliffhanger: mid-sentence or with '...'")
+    if styles.count("r") < 2:
+        problems.append("hook needs 3-6 short 'r' (red) key phrases")
+    red_words = sum(len(t.split()) for t, st in s["hook"] if st == "r")
+    if red_words > 40:
+        problems.append(f"too much red ({red_words} words) - keep 'r' to short key phrases")
+    if not s["ending"].lstrip().startswith("..."):
+        problems.append("ending must start with '...'")
+    ew = len(s["ending"].split())
+    total = hw + ew
+    if not 1000 <= total <= 1550:
+        problems.append(f"full story (hook+ending) has {total} words (need 1000-1500; ending ~850-1350)")
+    size, fits = font_size_for(d, s)
+    if not fits:
+        problems.append(f"hook too long for the card (font {size}px) - shorten it")
+    return problems
+
+
 def check_folder(day_dir):
     errors, seen_authors = 0, {}
     used = all_authors(day_dir)
@@ -63,34 +92,13 @@ def check_folder(day_dir):
         if key in seen_authors:
             problems.append(f"author '{a['name']}' repeated in {seen_authors[key]}")
         seen_authors[key] = d
-        styles = [st for _, st in s["hook"]]
-        if any(st not in ("n", "y", "r", "b") for st in styles):
-            problems.append("hook style must be n, y or r")
-        hook_text = " ".join(t for t, _ in s["hook"]).strip()
-        hw = len(hook_text.split())
-        if not 85 <= hw <= 150:
-            problems.append(f"hook has {hw} words (need 90-140)")
-        if TERMINAL.search(hook_text) and not ELLIPSIS.search(hook_text):
-            problems.append("hook must end with a cliffhanger: mid-sentence or with '...'")
-        if styles.count("r") < 2:
-            problems.append("hook needs 3-6 short 'r' (red) key phrases")
-        red_words = sum(len(t.split()) for t, st in s["hook"] if st == "r")
-        if red_words > 40:
-            problems.append(f"too much red ({red_words} words) - keep 'r' to short key phrases")
-        if not s["ending"].lstrip().startswith("..."):
-            problems.append("ending must start with '...'")
-        ew = len(s["ending"].split())
-        total = hw + ew
-        if not 1000 <= total <= 1550:
-            problems.append(f"full story (hook+ending) has {total} words (need 1000-1500; ending ~850-1350)")
-        size, fits = font_size_for(d, s)
-        if not fits:
-            problems.append(f"hook too long for the card (font {size}px) - shorten it")
+        problems += story_problems(d, s)
         if problems:
             errors += 1
             print(f"ERROR {d}: " + "; ".join(problems))
         else:
-            print(f"ok    {d}  hook={hw}w ending={ew}w total={hw + ew}w font={size}px author={a['name']}")
+            hw = len(" ".join(t for t, _ in s["hook"]).split()); ew = len(s["ending"].split())
+            print(f"ok    {d}  hook={hw}w ending={ew}w total={hw + ew}w author={a['name']}")
     return errors
 
 
