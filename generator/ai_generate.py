@@ -7,7 +7,7 @@ Every story is validated with the same rules as generator/check.py; a story that
 back to the model with the list of problems (up to 3 tries). Author names are chosen here, from
 name lists, so they are always unique. Stories are written to posts/<today Yerevan>/NN_slug/story.json.
 """
-import argparse, glob, json, os, random, re, sys, time, urllib.error, urllib.request
+import argparse, glob, json, os, random, re, sys, threading, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
@@ -68,6 +68,21 @@ SCHEMA = {
         "caption": {"type": "string"},
     },
 }
+
+
+TITLE_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["title"],
+                "properties": {"title": {"type": "string"}}}
+SEEN_TITLES = set()          # lower-case titles of the last weeks + this run
+TITLES_LOCK = threading.Lock()
+
+
+def claim_title(title):
+    with TITLES_LOCK:
+        k = re.sub(r"[^a-z0-9 ]", "", title.lower()).strip()
+        if k in SEEN_TITLES:
+            return False
+        SEEN_TITLES.add(k)
+        return True
 
 
 HOOK_SCHEMA = {
@@ -155,6 +170,22 @@ def slugify(title):
     return "_".join(s.split("_")[:5]) or "story"
 
 
+def unique_title(story, num, model, key, tokens):
+    """Make the title unique among recent stories: ask only for a new title (cheap)."""
+    for _ in range(3):          # unique title: ask only for a new title (cheap)
+        if claim_title(story["title"]):
+            break
+        q = [{"role": "user", "content": "Give this story a NEW intriguing title, 1-4 words, no spoilers, different from: "
+              + story["title"] + ". Hook: " + " ".join(t for t, _ in story["hook"])[:600] + ' Return {"title": "..."}.'}]
+        try:
+            t3, u3 = call_openai(model, q, key, TITLE_SCHEMA, "title")
+            tokens[0] += u3.get("input_tokens", 0); tokens[1] += u3.get("output_tokens", 0)
+            story["title"] = json.loads(t3)["title"].strip()
+            story["slug"] = f"{num:02d}_{slugify(story['title'])}"
+        except (RuntimeError, json.JSONDecodeError, KeyError):
+            break
+
+
 def write_one(job, model, key):
     """Returns (story_dict | None, log_line, usage_totals)."""
     num, author, topic, avoid, day_dir = job
@@ -210,12 +241,14 @@ def write_one(job, model, key):
                 break
             problems = check.story_problems(folder, story)
         if not problems:
+            unique_title(story, num, model, key, tokens)
             return story, f"ok    {story['slug']} ({author['name']}) after {attempt + 1} try (hook fixed)", tokens
         hw = len(" ".join(t for t, _ in story["hook"]).split())
         ew = len(story["ending"].split())
         if problems:
             problems.append(f"(your hook now has {hw} words - target 110; your ending has {ew} words - target 1100)")
         if not problems:
+            unique_title(story, num, model, key, tokens)
             return story, f"ok    {story['slug']} ({author['name']}) after {attempt + 1} try", tokens
         messages += [{"role": "assistant", "content": text},
                      {"role": "user", "content": "Fix these problems and return the full corrected JSON: " + "; ".join(problems)}]
@@ -247,6 +280,8 @@ def main():
     rng = random.Random()
     used = used_authors()
     avoid = recent_titles()
+    for t in recent_titles(4000):
+        SEEN_TITLES.add(re.sub(r"[^a-z0-9 ]", "", t.lower()).strip())
     topics = TOPICS[:]
     rng.shuffle(topics)
     def make_job(i):

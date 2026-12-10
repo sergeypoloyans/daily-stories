@@ -42,8 +42,11 @@ def api(path, data=None, headers=None, method=None, tries=5):
     h = {"Authorization": AUTH, "User-Agent": UA, "Accept": "application/json"}
     h.update(headers or {})
     last = ""
-    for attempt in range(1, tries + 1):
+    attempt, limit = 0, tries
+    while attempt < limit:
+        attempt += 1
         req = urllib.request.Request(url, data=data, headers=h, method=method)
+        throttled = False
         try:
             with urllib.request.urlopen(req, timeout=240) as r:
                 return json.loads(r.read().decode())
@@ -54,10 +57,15 @@ def api(path, data=None, headers=None, method=None, tries=5):
                 raise WPError("WordPress rejected the login (check WP_USER / WP_APP_PASSWORD). " + last)
             if e.code not in (408, 429, 500, 502, 503, 504, 520, 522, 524):
                 raise WPError(last)
+            if e.code == 429:          # host rate limit (EasyWP): wait longer, try more often
+                throttled = True
+                limit = max(limit, 6)
         except (urllib.error.URLError, TimeoutError, ConnectionError, json.JSONDecodeError) as e:
             last = f"{type(e).__name__} on {path}: {e}"
-        wait = 20 * attempt
-        print(f"  attempt {attempt}/{tries} failed ({last[:160]}), retrying in {wait}s", flush=True)
+        wait = 60 * attempt if throttled else 20 * attempt
+        if attempt >= limit:
+            break
+        print(f"  attempt {attempt}/{limit} failed ({last[:160]}), retrying in {wait}s", flush=True)
         time.sleep(wait)
     raise WPError(last)
 
@@ -125,8 +133,8 @@ def main():
         try:
             had_video = os.path.exists(f"{d}/video.mp4")
             ensure_rendered(d)
-            if i and had_video:
-                time.sleep(12)   # be gentle with the host (rendering already gives a pause)
+            if i:
+                time.sleep(15)   # be gentle with the host (EasyWP answers 429 when requests come too fast)
             publish_one(d)
             if os.path.exists(f"{d}/publish_error.txt"):
                 os.remove(f"{d}/publish_error.txt")
