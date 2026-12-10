@@ -161,6 +161,9 @@ def write_one(job, model, key):
     user = (f"Write ONE new story.\nTopic: {topic}.\nNarrator: {author['name']} "
             f"({'woman' if author['gender'] == 'f' else 'man'}, {'in their 60s-70s' if author['age'] == 'old' else 'in their 30s-40s'}), "
             f"first person. Use this narrator's name nowhere in the hook.\n"
+            f"Invent fresh names for every other character (spouse, children, lawyer...); start them with the letters "
+            f"{', '.join(random.sample('ABCDEGHJKLMNRSTVW', 4))}. Never use the overused names Frank, Peter, Elaine, Claire, "
+            f"Daniel, Owen, Mr. Bell, Mr. Harris, Lily, Margaret.\n"
             f"Do NOT reuse these recent titles or their plots: {' | '.join(avoid)}\nReturn only the JSON.")
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]
     tokens = [0, 0]
