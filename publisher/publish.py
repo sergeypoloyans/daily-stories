@@ -158,8 +158,25 @@ def publish_one(d):
     prog_path = f"{d}/upload_progress.json"
     prog = json.load(open(prog_path)) if os.path.exists(prog_path) else {}
     if "post" not in prog:
+        # never create the same story twice: look for a post with this story's unique slug first
+        try:
+            found = api(f"posts?slug={base}&status=draft,pending,publish,future,private&context=edit", tries=3)
+        except WPError:
+            found = []
+        if found:
+            prog["post"] = {"id": found[0]["id"]}
+            print(f"  already on the site as post {found[0]['id']} - reusing it", flush=True)
+            try:
+                vids = api(f"media?parent={found[0]['id']}&media_type=video&context=edit", tries=3)
+            except WPError:
+                vids = []
+            if vids:
+                prog["video"] = {"id": vids[0]["id"]}
+            json.dump(prog, open(prog_path, "w"))
+    if "post" not in prog:
         post = {
             "title": story["title"],
+            "slug": base,
             "content": build_content(story),
             "status": "pending",
             "excerpt": "",
