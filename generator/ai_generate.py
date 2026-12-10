@@ -48,10 +48,11 @@ Output format notes:
 - `hook` is a list of segments {{"text", "style"}}; style "n" normal, "r" dark-red emphasis for 3-6 SHORT key
   phrases, "y" yellow highlight (0-2 per hook). Segments are joined with spaces when shown, so start a segment
   with punctuation like ". " only when the previous segment ended mid-sentence.
-- The hook MUST be 90-140 words in total and MUST end mid-sentence or with "..." - never reveal the twist.
-- The ending MUST start with "..." and be 900-1300 words (count carefully: about 60-80 short paragraphs of
-  dialogue and action), separated by blank lines ("\\n\\n").
-- `caption`: one line ending with "Full story in the comments 👇".
+- LENGTH IS CHECKED BY A PROGRAM. The hook MUST be 100-125 words in total (about 10-14 short sentences,
+  count them) and MUST end mid-sentence or with "..." - never reveal the twist.
+- The ending MUST start with "..." and be 1000-1200 words: about 45-60 short paragraphs of dialogue and action
+  separated by blank lines ("\\n\\n"). Too short is the most common mistake - keep telling scenes until the end.
+- `caption`: one SHORT line (max 15 words), no names, ending with "Full story in the comments 👇".
 """
 
 SCHEMA = {
@@ -179,6 +180,10 @@ def write_one(job, model, key):
         }
         folder = os.path.join(day_dir, story["slug"])
         problems = check.story_problems(folder, story)
+        hw = len(" ".join(t for t, _ in story["hook"]).split())
+        ew = len(story["ending"].split())
+        if problems:
+            problems.append(f"(your hook now has {hw} words - target 110; your ending has {ew} words - target 1100)")
         if not problems:
             return story, f"ok    {story['slug']} ({author['name']}) after {attempt + 1} try", tokens
         messages += [{"role": "assistant", "content": text},
@@ -213,24 +218,27 @@ def main():
     avoid = recent_titles()
     topics = TOPICS[:]
     rng.shuffle(topics)
-    jobs = []
-    for i in range(n):
+    def make_job(i):
         topic = FUNNY if rng.random() < 0.1 else topics[i % len(topics)]
-        jobs.append((start + i, pick_author(rng, used), topic, rng.sample(avoid, min(60, len(avoid))), day_dir))
+        return (start + i, pick_author(rng, used), topic, rng.sample(avoid, min(60, len(avoid))), day_dir)
 
     print(f"{today}: writing {n} stories with {a.model} (have {have}, limit {a.max_day})", flush=True)
-    ok, tin, tout = 0, 0, 0
+    ok, tin, tout, tried, nxt = 0, 0, 0, 0, 0
+    max_jobs = int(n * 1.6) + 2                    # failed stories are replaced, within a budget
     with ThreadPoolExecutor(a.workers) as ex:
-        for story, line, tok in ex.map(lambda j: write_one(j, a.model, key), jobs):
-            print(line, flush=True)
-            tin += tok[0]; tout += tok[1]
-            if story:
-                d = os.path.join(day_dir, story["slug"])
-                os.makedirs(d, exist_ok=True)
-                json.dump(story, open(os.path.join(d, "story.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-                ok += 1
+        while ok < n and tried < max_jobs:
+            batch = [make_job(nxt + k) for k in range(min(n - ok, max_jobs - tried))]
+            nxt += len(batch); tried += len(batch)
+            for story, line, tok in ex.map(lambda j: write_one(j, a.model, key), batch):
+                print(line, flush=True)
+                tin += tok[0]; tout += tok[1]
+                if story and ok < n:
+                    d = os.path.join(day_dir, story["slug"])
+                    os.makedirs(d, exist_ok=True)
+                    json.dump(story, open(os.path.join(d, "story.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+                    ok += 1
     cost = tin / 1e6 * 0.10 + tout / 1e6 * 0.50
-    print(f"DONE: {ok}/{n} stories written. Tokens in={tin} out={tout}, approx cost ${cost:.3f} (gpt-6-luna prices)")
+    print(f"DONE: {ok}/{n} stories written ({tried} attempted). Tokens in={tin} out={tout}, approx cost ${cost:.3f} (gpt-6-luna prices)")
     if ok == 0:
         sys.exit(1)
 

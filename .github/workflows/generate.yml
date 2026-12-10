@@ -2,7 +2,7 @@ name: Generate stories (OpenAI)
 
 # Writes new stories with gpt-6-luna, commits them and starts "Publish stories to WordPress".
 # Repository variables (Settings -> Secrets and variables -> Actions -> Variables), optional:
-#   STORIES_PER_DAY  daily limit (default 250)       STORIES_PER_RUN  per run (default 50)
+#   STORIES_PER_DAY  daily limit (default 150)       STORIES_PER_RUN  per run (default 50)
 #   OPENAI_MODEL     default gpt-6-luna
 # Secret: OPENAI_API_KEY
 #
@@ -53,7 +53,7 @@ jobs:
           if [ "${{ inputs.test }}" = "true" ]; then OUT=test_posts; else OUT=posts; fi
           python generator/ai_generate.py --out $OUT \
             --count "${{ inputs.count || vars.STORIES_PER_RUN || 50 }}" \
-            --max-day "${{ vars.STORIES_PER_DAY || 250 }}"
+            --max-day "${{ vars.STORIES_PER_DAY || 150 }}"
           if [ "$OUT" = "test_posts" ]; then
             for f in test_posts/*/*/story.json; do echo "=================== $f"; cat "$f"; echo; done
           fi
