@@ -70,6 +70,12 @@ SCHEMA = {
 }
 
 
+HOOK_SCHEMA = {
+    "type": "object", "additionalProperties": False, "required": ["hook"],
+    "properties": {"hook": SCHEMA["properties"]["hook"]},
+}
+
+
 def used_authors():
     out = set()
     for sj in glob.glob("posts/*/*/story.json"):
@@ -104,13 +110,13 @@ def pick_author(rng, used):
     raise SystemExit("ran out of unique author names - extend the name lists")
 
 
-def call_openai(model, messages, key):
+def call_openai(model, messages, key, schema=None, name="story"):
     body = {
         "model": model,
         "reasoning": {"effort": "low"},
         "input": messages,
         "max_output_tokens": 12000,
-        "text": {"format": {"type": "json_schema", "name": "story", "schema": SCHEMA, "strict": True}},
+        "text": {"format": {"type": "json_schema", "name": name, "schema": schema or SCHEMA, "strict": True}},
     }
     req = urllib.request.Request(API, data=json.dumps(body).encode(), method="POST", headers={
         "Authorization": f"Bearer {key}", "Content-Type": "application/json"})
@@ -180,6 +186,28 @@ def write_one(job, model, key):
         }
         folder = os.path.join(day_dir, story["slug"])
         problems = check.story_problems(folder, story)
+        # only the hook is wrong -> cheap fix: rewrite just the hook (the long ending is kept)
+        for _ in range(3):
+            if not problems or not all(p.startswith(("hook", "too much red")) for p in problems):
+                break
+            hw = len(" ".join(t for t, _ in story["hook"]).split())
+            fix = [{"role": "system", "content": SYSTEM},
+                   {"role": "user", "content": "Here is a story hook that breaks the rules: " + json.dumps(story["hook"], ensure_ascii=False)
+                    + f"\nProblems: {'; '.join(problems)}. It has {hw} words.\nRewrite ONLY the hook: 100-120 words, same events, "
+                    "same last words / cliffhanger (the ending continues from them: " + json.dumps(story["ending"][:200], ensure_ascii=False)
+                    + "), 3-6 short 'r' phrases. Return {\"hook\": [...]}."}]
+            try:
+                t2, u2 = call_openai(model, fix, key, HOOK_SCHEMA, "hook")
+            except RuntimeError:
+                break
+            tokens[0] += u2.get("input_tokens", 0); tokens[1] += u2.get("output_tokens", 0)
+            try:
+                story["hook"] = [[h["text"].strip(), h["style"]] for h in json.loads(t2)["hook"] if h["text"].strip()]
+            except (json.JSONDecodeError, KeyError):
+                break
+            problems = check.story_problems(folder, story)
+        if not problems:
+            return story, f"ok    {story['slug']} ({author['name']}) after {attempt + 1} try (hook fixed)", tokens
         hw = len(" ".join(t for t, _ in story["hook"]).split())
         ew = len(story["ending"].split())
         if problems:
