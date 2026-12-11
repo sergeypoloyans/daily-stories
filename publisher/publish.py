@@ -19,7 +19,7 @@ PASS = (os.environ.get("WP_APP_PASSWORD") or "").strip()
 STATUS = (os.environ.get("WP_STATUS") or "draft").strip() or "draft"
 CATEGORY = (os.environ.get("WP_CATEGORY") or "").strip()
 DRY_RUN = (os.environ.get("DRY_RUN") or "").strip().lower() in ("1", "true", "yes")
-MAX_PER_RUN = int(os.environ.get("MAX_PER_RUN") or "60")
+MAX_PER_RUN = int(os.environ.get("MAX_PER_RUN") or "160")
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "generator"))
 

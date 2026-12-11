@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: publish
@@ -57,7 +58,7 @@ jobs:
           WP_STATUS: ${{ vars.WP_STATUS }}
           WP_CATEGORY: ${{ vars.WP_CATEGORY }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
-        run: python publisher/publish.py
+        run: python publisher/publish.py 2>&1 | tee publish.log
 
       - name: Upload test renders
         if: ${{ inputs.dry_run }}
@@ -80,3 +81,13 @@ jobs:
               sleep 5
             done
           fi
+
+      - name: Continue if more stories are waiting
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          left=$(for d in posts/*/*/; do [ -f "$d/story.json" ] && [ ! -f "$d/published.json" ] && echo x; done | wc -l)
+          done_now=$(grep -oE "done: [0-9]+ published" publish.log | grep -oE "[0-9]+" || echo 0)
+          echo "published now: $done_now, still waiting: $left"
+          if [ "$left" -gt 0 ] && [ "${done_now:-0}" -gt 0 ]; then gh workflow run publish.yml --ref main; fi
