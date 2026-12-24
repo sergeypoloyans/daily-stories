@@ -54,8 +54,8 @@ def story_problems(d, s):
         problems.append("ending must start with '...'")
     ew = len(s["ending"].split())
     total = hw + ew
-    if not 1000 <= total <= 1550:
-        problems.append(f"full story (hook+ending) has {total} words (need 1000-1500; ending ~850-1350)")
+    if not 2700 <= total <= 3300:
+        problems.append(f"full story (hook+ending) has {total} words (need 2700-3300; ending ~2600-3150)")
     size, fits = font_size_for(d, s)
     if not fits:
         problems.append(f"hook too long for the card (font {size}px) - shorten it")

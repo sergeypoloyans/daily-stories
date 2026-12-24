@@ -4,13 +4,13 @@ This repo produces short, intriguing family-drama stories for Facebook:
 a 15-second vertical video (notebook-card design, slow piano; the "hook", ending mid-sentence) plus a written
 continuation that is published to the WordPress site https://blogig.site.
 
-Pipeline (150 stories per day, written by OpenAI gpt-6-luna via .github/workflows/generate.yml, hourly schedule; the first run of the day writes all 150):
+Pipeline (50 stories per day, written by OpenAI gpt-6-luna via .github/workflows/generate.yml, hourly schedule; the first run of the day writes all 50):
 1. Claude (scheduled run, 4 times a day) writes 10 new stories as
    `posts/YYYY-MM-DD/NN_slug/story.json` (text only) and pushes them.
 2. GitHub Actions (`.github/workflows/publish.yml`) renders each `video.mp4` (15 s, 1080x1920,
    slow piano, drawn avatar) + `thumb.jpg` on the runner with `generator/render.py`, uploads them
    to WordPress (video attached to the post, NOT shown in it) and creates a draft post whose
-   content is only the full story text (hook + ending, 1000–1500 words). It commits only `published.json`.
+   content is only the full story text (hook + ending, 2700–3300 words). It commits only `published.json`.
    Videos are NEVER committed to git (see .gitignore) — do not render or commit videos yourself.
 3. The WordPress plugin "FB Reels Poster" imports the drafts and posts them to 20 Facebook pages
    (2 per page per day).
@@ -91,8 +91,8 @@ Modelled on the best-performing posts in this niche. Follow these patterns:
 ## Writing rules — the ENDING (published on the website)
 
 - The `ending` starts with "..." and continues straight from the hook (finishing the cut sentence or
-  revealing what came after the teaser). 850–1350 words so the FULL story (hook + ending) is
-  1000–1500 words. Published as plain text (title + story only, no images).
+  revealing what came after the teaser). 2600–3150 words so the FULL story (hook + ending) is
+  2700–3300 words (about 3000). Published as plain text (title + story only, no images).
 - Deliver the promised reveal early in the ending, then scenes, dialogue, emotions, details,
   short paragraphs (blank line between), a satisfying twist (justice, karma, or a heart-warming truth)
   and a one-line moral at the end. No question to the reader, no hashtags.

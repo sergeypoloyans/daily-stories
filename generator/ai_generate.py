@@ -50,7 +50,7 @@ Output format notes:
   with punctuation like ". " only when the previous segment ended mid-sentence.
 - LENGTH IS CHECKED BY A PROGRAM. The hook MUST be 100-125 words in total (about 10-14 short sentences,
   count them) and MUST end mid-sentence or with "..." - never reveal the twist.
-- The ending MUST start with "..." and be 1000-1200 words: about 45-60 short paragraphs of dialogue and action
+- The ending MUST start with "..." and be 2700-3000 words: about 110-150 short paragraphs of dialogue and action
   separated by blank lines ("\\n\\n"). Too short is the most common mistake - keep telling scenes until the end.
 - `caption`: one SHORT line (max 15 words), no names, ending with "Full story in the comments 👇".
 """
@@ -130,7 +130,7 @@ def call_openai(model, messages, key, schema=None, name="story"):
         "model": model,
         "reasoning": {"effort": "low"},
         "input": messages,
-        "max_output_tokens": 12000,
+        "max_output_tokens": 20000,
         "text": {"format": {"type": "json_schema", "name": name, "schema": schema or SCHEMA, "strict": True}},
     }
     req = urllib.request.Request(API, data=json.dumps(body).encode(), method="POST", headers={
@@ -246,7 +246,7 @@ def write_one(job, model, key):
         hw = len(" ".join(t for t, _ in story["hook"]).split())
         ew = len(story["ending"].split())
         if problems:
-            problems.append(f"(your hook now has {hw} words - target 110; your ending has {ew} words - target 1100)")
+            problems.append(f"(your hook now has {hw} words - target 110; your ending has {ew} words - target 2850)")
         if not problems:
             unique_title(story, num, model, key, tokens)
             return story, f"ok    {story['slug']} ({author['name']}) after {attempt + 1} try", tokens
