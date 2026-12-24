@@ -192,7 +192,19 @@ def publish_one(d):
         v = upload(f"{d}/video.mp4", "video/mp4", base + ".mp4", parent=post_id)
         prog["video"] = {"id": v["id"]}
         json.dump(prog, open(prog_path, "w"))
-    final = api(f"posts/{post_id}", data=json.dumps({"status": STATUS}).encode(),
+    # cover image (first frame of the video) = featured image: preview picture for the story link
+    # (YieldStudio article / Facebook). Optional - a failure here never blocks the story.
+    if "thumb" not in prog and os.path.exists(f"{d}/thumb.jpg"):
+        try:
+            t = upload(f"{d}/thumb.jpg", "image/jpeg", base + ".jpg", parent=post_id)
+            prog["thumb"] = {"id": t["id"]}
+            json.dump(prog, open(prog_path, "w"))
+        except Exception as e:  # noqa: BLE001
+            print(f"  thumb upload failed (ignored): {e}", flush=True)
+    final_data = {"status": STATUS}
+    if "thumb" in prog:
+        final_data["featured_media"] = prog["thumb"]["id"]
+    final = api(f"posts/{post_id}", data=json.dumps(final_data).encode(),
                 headers={"Content-Type": "application/json"}, method="POST", tries=3)
     json.dump({
         "post_id": post_id, "link": final.get("link"), "status": final.get("status"),
